@@ -2,6 +2,18 @@
   <div class="project-builder min-h-[calc(100vh-7rem)] text-slate-950">
     <div :class="['relative isolate min-h-[calc(100vh-7rem)] overflow-hidden', hasAnalyzed ? 'review-shell' : 'welcome-surface']">
 
+      <div v-if="jobsOf('import', 'azure-list').length || importNews" class="import-news">
+        <RunningJobs v-if="!showImportModal" :kinds="['import', 'azure-list']" />
+        <div v-if="importNews" class="running-job" role="status">
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-bold" :title="importNews.job.title">{{ importNews.error ? 'Failed' : 'Finished' }}: {{ importNews.job.title }}</span>
+            <span class="block break-words text-xs">{{ importNews.error || 'You already have a project open here. Using the import replaces it.' }}</span>
+          </span>
+          <button v-if="!importNews.error" type="button" class="btn btn-primary text-sm" @click="useImport(importNews.job)">Replace my project</button>
+          <button type="button" class="btn btn-secondary text-sm" @click="dropImport">{{ importNews.error ? 'Dismiss' : 'Keep mine' }}</button>
+        </div>
+      </div>
+
       <main v-if="!hasAnalyzed" class="welcome-stage">
         <section class="welcome-copy">
           <div class="welcome-kicker">
@@ -30,10 +42,10 @@
           </div>
 
           <div class="mt-4 flex flex-col items-start gap-2">
-            <button class="text-sm font-bold text-blue-700 underline decoration-sky-300 underline-offset-4 hover:text-blue-800" @click="startManually">
+            <button class="text-left text-sm font-bold text-blue-700 underline decoration-sky-300 underline-offset-4 hover:text-blue-800" @click="startManually">
               No contract? Compose the package manually →
             </button>
-            <button class="text-sm font-bold text-blue-700 underline decoration-sky-300 underline-offset-4 hover:text-blue-800" @click="openImportModal">
+            <button class="text-left text-sm font-bold text-blue-700 underline decoration-sky-300 underline-offset-4 hover:text-blue-800" @click="openImportModal">
               Import an existing package — ZIP, folder, GitHub, or live Azure APIM →
             </button>
           </div>
@@ -46,17 +58,21 @@
           </div>
         </section>
 
+        <div class="contract-desk">
+          <p class="porter-says" role="status">{{ porterLine }}</p>
+          <PorterBot large class="contract-desk__porter" title="Porter, your gateway doorman" />
+          <i class="contract-desk__hand" aria-hidden="true"></i><i class="contract-desk__hand contract-desk__hand--right" aria-hidden="true"></i>
         <section class="contract-card">
           <div class="contract-card__header">
             <div>
               <p>Contract input</p>
               <h2>Import OpenAPI</h2>
             </div>
-            <span class="contract-format"><i></i> JSON</span>
+            <span class="contract-format"><i></i> JSON · YAML</span>
           </div>
 
           <label class="contract-dropzone" @dragover.prevent @drop.prevent="handleDrop">
-            <input class="hidden" type="file" accept=".json,application/json" multiple @change="handleFileUpload" />
+            <input class="hidden" type="file" accept=".json,.yaml,.yml,application/json,application/yaml,text/yaml" multiple @change="handleFileUpload" />
             <span class="contract-dropzone__icon">
               <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 16V4m0 0 4 4m-4-4-4 4M4 20h16" /></svg>
             </span>
@@ -71,7 +87,7 @@
             <div class="contract-code__bar">
               <span><i></i><i></i><i></i></span>
               <span>openapi.json</span>
-              <span>{{ rawSpec ? 'Loaded' : 'Paste JSON' }}</span>
+              <span>{{ rawSpec ? 'Loaded' : 'Paste JSON / YAML' }}</span>
             </div>
             <textarea
               v-model="rawSpec"
@@ -83,13 +99,14 @@
           <p v-if="parseError" class="contract-error">{{ parseError }}</p>
 
           <div class="contract-card__footer">
-            <span>{{ rawSpec ? 'Contract ready for analysis' : 'Paste or upload a JSON contract' }}</span>
+            <span>{{ rawSpec ? 'Contract ready for analysis' : 'Paste or upload a JSON or YAML contract' }}</span>
             <button :disabled="!rawSpec.trim()" @click="analyzeSpec">
               Analyze contract
               <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 5 7 7-7 7" /></svg>
             </button>
           </div>
         </section>
+        </div>
 
         <div class="workflow-line">
           <div v-for="(step, index) in pipelineSteps" :key="step" class="workflow-step">
@@ -108,7 +125,7 @@
                   <p class="text-xs font-black uppercase tracking-[0.25em] text-blue-500">Source</p>
                   <h2 class="text-lg font-black text-slate-950">Swagger Intake</h2>
                 </div>
-                <span class="rounded-full bg-cyan-100 px-3 py-1 text-xs font-black text-cyan-700">JSON</span>
+                <span class="rounded-full bg-cyan-100 px-3 py-1 text-xs font-black text-cyan-700">JSON · YAML</span>
               </div>
 
               <label
@@ -116,13 +133,13 @@
                 @dragover.prevent
                 @drop.prevent="handleDrop"
               >
-                <input class="hidden" type="file" accept=".json,application/json" multiple @change="handleFileUpload" />
+                <input class="hidden" type="file" accept=".json,.yaml,.yml,application/json,application/yaml,text/yaml" multiple @change="handleFileUpload" />
                 <div class="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-sky-300 to-blue-500 text-white shadow-lg shadow-sky-300/40">
                   <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 16V4m0 0 4 4m-4-4-4 4M4 20h16" />
                   </svg>
                 </div>
-                <span class="text-sm font-black text-slate-950">Drop or select swagger JSON</span>
+                <span class="text-sm font-black text-slate-950">Drop or select an OpenAPI / Swagger file (JSON or YAML)</span>
                 <span class="text-xs font-medium text-slate-500">{{ sourceName || 'OpenAPI 3.x or Swagger 2.0. Multiple files supported.' }}</span>
               </label>
 
@@ -182,7 +199,7 @@
             </header>
 
             <div class="source-ribbon">
-              <input class="hidden" type="file" accept=".json,application/json" multiple @change="handleFileUpload" />
+              <input class="hidden" type="file" accept=".json,.yaml,.yml,application/json,application/yaml,text/yaml" multiple @change="handleFileUpload" />
               <span class="source-ribbon__icon">
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 3h5l5 5v13H6V3h2Zm5 0v5h5M9 13h6m-6 4h4" /></svg>
               </span>
@@ -270,9 +287,9 @@
           </div>
 
           <div v-else class="builder-config mx-auto max-w-7xl space-y-6">
-            <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+            <div class="builder-hero flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
               <div>
-                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-600">APIM Builder</p>
+                <p class="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600">APIM Builder</p>
                 <h2 class="mt-2 text-3xl font-bold tracking-tight text-slate-950">Configure APIs for APIM</h2>
               </div>
               <div class="flex flex-row items-center gap-3">
@@ -282,6 +299,9 @@
                 </button>
                 <button class="builder-action builder-action--secondary" @click="openAddModal('api')">
                   + Add API
+                </button>
+                <button class="builder-action builder-action--secondary" @click="runInGateway" title="Load this project into the local APIM gateway and test it with real downstream calls — no APIM instance needed">
+                  Run in local gateway
                 </button>
                 <button class="builder-action builder-action--primary" @click="generateProject">
                   Generate Package
@@ -293,7 +313,7 @@
               <article v-for="(api, apiIndex) in project.apis" class="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
                 <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-sky-600">APIM API</p>
+                    <p class="text-xs font-semibold uppercase tracking-[0.12em] text-sky-600">APIM API</p>
                     <h3 class="mt-1 text-xl font-bold tracking-tight text-slate-950">{{ api.displayName || api.name || 'Untitled API' }}</h3>
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
@@ -307,15 +327,15 @@
 
                 <div class="grid gap-4 lg:grid-cols-3">
                   <label class="space-y-2">
-                    <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">APIM Name</span>
+                    <span class="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">APIM Name</span>
                     <input v-model="api.name" class="w-full rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 text-sm font-medium text-slate-950 outline-none ring-sky-300/30 focus:ring-4" />
                   </label>
                   <label class="space-y-2">
-                    <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Display Name</span>
+                    <span class="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Display Name</span>
                     <input v-model="api.displayName" class="w-full rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 text-sm font-medium text-slate-950 outline-none ring-sky-300/30 focus:ring-4" />
                   </label>
                   <label class="space-y-2">
-                    <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">APIM Path</span>
+                    <span class="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">APIM Path</span>
                     <input v-model="api.path" class="w-full rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 text-sm font-medium text-slate-950 outline-none ring-sky-300/30 focus:ring-4" />
                   </label>
                   <label class="space-y-2 lg:col-span-3">
@@ -328,7 +348,7 @@
                   </label>
                   <label class="space-y-2">
                     <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Version Set ID</span>
-                    <input v-model="api.apiVersionSetId" placeholder="orders-version-set" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" />
+                    <input v-model="api.apiVersionSetId" placeholder="robots-version-set" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" />
                   </label>
                   <label class="space-y-2">
                     <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Revision</span>
@@ -342,15 +362,13 @@
                     <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Subscription Key Header</span>
                     <input v-model="api.subscriptionKeyParameterName" placeholder="Ocp-Apim-Subscription-Key" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" />
                   </label>
-                  <label class="space-y-2">
-                    <span class="text-xs font-black uppercase tracking-[0.18em] text-transparent">Current revision</span>
+                  <label class="flex flex-col justify-end">
                     <span class="flex h-12 items-center gap-3 rounded-2xl border border-sky-100 bg-white px-4 text-sm">
                       <input v-model="api.isCurrent" type="checkbox" class="h-4 w-4 rounded border-sky-300 text-blue-600 focus:ring-blue-500" />
                       <span class="text-sm font-black text-slate-700">Current revision</span>
                     </span>
                   </label>
-                  <label class="space-y-2">
-                    <span class="text-xs font-black uppercase tracking-[0.18em] text-transparent">Require subscription</span>
+                  <label class="flex flex-col justify-end">
                     <span class="flex h-12 items-center gap-3 rounded-2xl border border-sky-100 bg-white px-4 text-sm">
                       <input v-model="api.subscriptionRequired" type="checkbox" class="h-4 w-4 rounded border-sky-300 text-blue-600 focus:ring-blue-500" />
                       <span class="text-sm font-black text-slate-700">Require subscription</span>
@@ -679,7 +697,7 @@
               <button
                 class="rounded-2xl border border-sky-200 bg-white px-5 py-3 text-sm font-black text-blue-700 hover:bg-sky-50 disabled:opacity-50"
                 :disabled="importBusy"
-                @click="loadAzureInventory"
+                @click="loadAzureInventory()"
               >
                 {{ importBusy && !azureInventory ? 'Connecting…' : 'Load inventory' }}
               </button>
@@ -703,13 +721,14 @@
               </div>
             </div>
 
+            <RunningJobs class="mt-4" :kinds="['import', 'azure-list']" />
             <p v-if="importError" class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{{ importError }}</p>
           </div>
 
           <footer class="border-t border-sky-100 bg-white px-6 py-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
               <button class="rounded-2xl border border-slate-200 bg-white px-5 py-3 font-black text-slate-700 hover:bg-slate-50" @click="showImportModal = false">
-                Cancel
+                {{ importBusy ? 'Close' : 'Cancel' }}
               </button>
               <button
                 class="rounded-2xl bg-blue-600 px-6 py-3 font-black text-white shadow-lg shadow-blue-200 hover:bg-blue-700 disabled:opacity-50"
@@ -735,20 +754,20 @@
               <div class="grid gap-4 sm:grid-cols-2">
                 <label class="space-y-2">
                   <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">APIM Name</span>
-                  <input v-model="apiDraft.name" class="w-full rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm font-black text-slate-950 outline-none ring-sky-300/30 focus:ring-4" placeholder="orders-api" />
+                  <input v-model="apiDraft.name" class="w-full rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm font-black text-slate-950 outline-none ring-sky-300/30 focus:ring-4" placeholder="robots-api" />
                 </label>
                 <label class="space-y-2">
                   <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Display Name</span>
-                  <input v-model="apiDraft.displayName" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="Orders API" />
+                  <input v-model="apiDraft.displayName" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="Robots API" />
                 </label>
               </div>
               <label class="space-y-2">
                 <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">APIM Path</span>
-                <input v-model="apiDraft.path" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="/orders/v1" />
+                <input v-model="apiDraft.path" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="/robots/v1" />
               </label>
               <label class="space-y-2">
                 <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Backend Service URL</span>
-                <input v-model="apiDraft.serviceUrl" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="https://orders.internal.example.com" />
+                <input v-model="apiDraft.serviceUrl" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="https://robots.internal.example.com" />
               </label>
               <label class="space-y-2">
                 <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Description</span>
@@ -763,16 +782,16 @@
               <div class="grid gap-4 sm:grid-cols-2">
                 <label class="space-y-2">
                   <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Name</span>
-                  <input v-model="backendDraft.name" class="w-full rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm font-black text-slate-950 outline-none ring-sky-300/30 focus:ring-4" placeholder="orders-backend" />
+                  <input v-model="backendDraft.name" class="w-full rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm font-black text-slate-950 outline-none ring-sky-300/30 focus:ring-4" placeholder="robots-backend" />
                 </label>
                 <label class="space-y-2">
                   <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Title</span>
-                  <input v-model="backendDraft.title" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="Orders backend" />
+                  <input v-model="backendDraft.title" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="Robots backend" />
                 </label>
               </div>
               <label class="space-y-2">
                 <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">URL</span>
-                <input v-model="backendDraft.url" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="https://orders.internal.example.com" />
+                <input v-model="backendDraft.url" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="https://robots.internal.example.com" />
               </label>
               <label class="space-y-2">
                 <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Protocol</span>
@@ -841,11 +860,11 @@
               </label>
               <label class="space-y-2">
                 <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Name</span>
-                <input v-model="namedValueDraft.name" class="w-full rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm font-black text-slate-950 outline-none ring-sky-300/30 focus:ring-4" placeholder="orders-base-url" />
+                <input v-model="namedValueDraft.name" class="w-full rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm font-black text-slate-950 outline-none ring-sky-300/30 focus:ring-4" placeholder="robots-base-url" />
               </label>
               <label class="space-y-2">
                 <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Display Name</span>
-                <input v-model="namedValueDraft.displayName" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="Orders Base URL" />
+                <input v-model="namedValueDraft.displayName" class="w-full rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-sky-300/30 focus:ring-4" placeholder="Robots Base URL" />
               </label>
               <label class="space-y-2">
                 <span class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Value</span>
@@ -917,8 +936,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { projectService, importService, libraryService, fragmentService, templateService } from '@/services/api'
+import PorterBot from '@/components/PorterBot.vue'
+import { porter } from '@/services/porter'
+import yaml from 'js-yaml'
+import { gatewayApi } from '@/services/gateway'
+import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import RunningJobs from '@/components/RunningJobs.vue'
+import { jobEnded, jobResult, jobsOf, markSeen, usePageJobs, wasStopped, type Job } from '@/services/jobs'
+import { type ApimInventory, projectService, importService, libraryService, fragmentService, templateService } from '@/services/api'
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS' | 'TRACE'
 type ArtifactModalKind = 'api' | 'backend' | 'product' | 'namedValue' | 'policyFragment'
@@ -946,34 +972,35 @@ interface DiscoveredApi {
   version: string
   schemaCount: number
   operations: OperationDefinition[]
-  specificationFormat: 'openapi' | 'swagger'
+  specificationFormat: 'openapi' | 'openapi-yaml' | 'swagger'
   specificationContent: string
 }
 
+const router = useRouter()
 const HTTP_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'])
 const DRAFT_STORAGE_KEY = 'apim-policy-studio-project-builder-draft'
 
 const sampleSpec = `{
   "openapi": "3.0.0",
   "info": {
-    "title": "Sample API",
+    "title": "Space API",
     "version": "1.0.0",
     "description": "A sample API for testing APIM package generation"
   },
   "servers": [{ "url": "https://api.example.com/v1" }],
   "paths": {
-    "/users": {
-      "get": { "summary": "Get all users", "responses": { "200": { "description": "OK" } } },
-      "post": { "summary": "Create user", "responses": { "201": { "description": "Created" } } }
+    "/planets": {
+      "get": { "summary": "List all planets", "responses": { "200": { "description": "OK" } } },
+      "post": { "summary": "Add a planet", "responses": { "201": { "description": "Created" } } }
     },
-    "/users/{id}": {
-      "get": { "summary": "Get user by ID", "responses": { "200": { "description": "OK" } } }
+    "/planets/{id}": {
+      "get": { "summary": "Get planet by ID", "responses": { "200": { "description": "OK" } } }
     }
   },
   "components": {
     "schemas": {
-      "User": { "type": "object" },
-      "UserInput": { "type": "object" }
+      "Planet": { "type": "object" },
+      "PlanetInput": { "type": "object" }
     }
   }
 }`
@@ -1006,7 +1033,10 @@ const importSources: Array<{ id: ImportSource; label: string }> = [
 
 const showImportModal = ref(false)
 const importSource = ref<ImportSource>('zip')
-const importBusy = ref(false)
+const importStarting = ref(false)
+const importBusy = computed(() => importStarting.value || jobsOf('import', 'azure-list').length > 0)
+/** An import that ended while nobody was waiting for it. */
+const importNews = ref<{ job: Job; error: string } | null>(null)
 const importError = ref('')
 const importZipFile = ref<File | null>(null)
 const importFolderPath = ref('')
@@ -1107,6 +1137,20 @@ async function handleDrop(event: DragEvent) {
   await readSpecFiles(files)
 }
 
+/** OpenAPI/Swagger contracts arrive as JSON or YAML; both parse to the same object. */
+function parseContract(content: string): any {
+  const text = content.replace(/^\uFEFF/, '').trim()
+  if (text.startsWith('{') || text.startsWith('[')) return JSON.parse(text)
+  const parsed = yaml.load(text)
+  if (!parsed || typeof parsed !== 'object') throw new Error('Not a JSON or YAML OpenAPI document.')
+  return parsed
+}
+
+function isYaml(content: string): boolean {
+  const t = content.replace(/^\uFEFF/, '').trim()
+  return !(t.startsWith('{') || t.startsWith('['))
+}
+
 async function readSpecFiles(files: File[]) {
   parseError.value = ''
   const imported: DiscoveredApi[] = []
@@ -1115,9 +1159,9 @@ async function readSpecFiles(files: File[]) {
     try {
       const content = await file.text()
       rawSpec.value = content
-      imported.push(...discoverApis(JSON.parse(content), content, file.name))
+      imported.push(...discoverApis(parseContract(content), content, file.name))
     } catch (error) {
-      parseError.value = `Could not read ${file.name}: ${error instanceof Error ? error.message : 'Invalid JSON.'}`
+      parseError.value = `Could not read ${file.name}: ${error instanceof Error ? error.message : 'Invalid JSON or YAML.'}`
     }
   }
 
@@ -1138,8 +1182,8 @@ function analyzeSpec() {
   parseError.value = ''
 
   try {
-    const spec = JSON.parse(rawSpec.value)
-    const discovered = discoverApis(spec, rawSpec.value, sourceName.value || 'Pasted JSON')
+    const spec = parseContract(rawSpec.value)
+    const discovered = discoverApis(spec, rawSpec.value, sourceName.value || (isYaml(rawSpec.value) ? 'Pasted YAML' : 'Pasted JSON'))
 
     if (discovered.length === 0) {
       throw new Error('No paths were found in this OpenAPI or Swagger document.')
@@ -1148,7 +1192,7 @@ function analyzeSpec() {
     addDiscoveredApis(discovered)
     hasAnalyzed.value = true
   } catch (error) {
-    parseError.value = error instanceof Error ? error.message : 'Unable to parse the swagger JSON.'
+    parseError.value = error instanceof Error ? error.message : 'Unable to parse the contract (JSON or YAML).'
     hasAnalyzed.value = discoveredApis.value.length > 0
   }
 }
@@ -1197,7 +1241,7 @@ function discoverApis(spec: any, content: string, importSourceName: string): Dis
     version,
     schemaCount: Object.keys(spec?.components?.schemas || spec?.definitions || {}).length,
     operations,
-    specificationFormat: spec.swagger ? 'swagger' : 'openapi',
+    specificationFormat: spec.swagger ? 'swagger' : (isYaml(content) ? 'openapi-yaml' : 'openapi'),
     specificationContent: content
   }]
 }
@@ -1409,7 +1453,6 @@ function resetImports() {
 
 function openImportModal() {
   importError.value = ''
-  importBusy.value = false
   showImportModal.value = true
 }
 
@@ -1423,37 +1466,38 @@ function onImportZipSelected(event: Event) {
   importZipFile.value = input.files?.[0] ?? null
 }
 
-async function loadAzureInventory() {
-  importBusy.value = true
+async function loadAzureInventory(earlier?: Promise<ApimInventory>) {
+  importStarting.value = true
   importError.value = ''
   azureInventory.value = null
   try {
-    const inventory = await importService.azureInventory({ ...importAzureForm })
+    if (!earlier) sessionStorage.setItem('azure-import-form', JSON.stringify(importAzureForm))
+    const inventory = await (earlier ?? importService.azureInventory({ ...importAzureForm }))
     azureInventory.value = {
       ...inventory,
       apis: inventory.apis.map(api => ({ ...api, selected: true }))
     }
   } catch (e: any) {
-    importError.value = e.response?.data?.error || e.message || 'Failed to reach Azure.'
+    if (!wasStopped(e)) importError.value = e.response?.data?.error || e.message || 'Failed to reach Azure.'
   } finally {
-    importBusy.value = false
+    importStarting.value = false
   }
 }
 
 async function runImport() {
-  importBusy.value = true
+  importStarting.value = true
   importError.value = ''
   try {
-    let imported: any
+    let job: Job
     if (importSource.value === 'zip') {
       if (!importZipFile.value) throw new Error('Choose a ZIP file first.')
-      imported = await importService.importZip(importZipFile.value)
+      job = await importService.importZip(importZipFile.value)
     } else if (importSource.value === 'folder') {
       if (!importFolderPath.value.trim()) throw new Error('Enter a folder path.')
-      imported = await importService.importFolder(importFolderPath.value.trim())
+      job = await importService.importFolder(importFolderPath.value.trim())
     } else if (importSource.value === 'github') {
       if (!importGitHubForm.repoUrl.trim()) throw new Error('Enter a repository URL.')
-      imported = await importService.importGitHub({
+      job = await importService.importGitHub({
         repoUrl: importGitHubForm.repoUrl.trim(),
         branch: importGitHubForm.branch.trim() || undefined,
         path: importGitHubForm.path.trim() || undefined,
@@ -1464,17 +1508,56 @@ async function runImport() {
       const apiNames = azureInventory.value.apis
         .filter((api: any) => api.selected)
         .map((api: any) => api.name)
-      imported = await importService.azureImport({ ...importAzureForm, apiNames })
+      job = await importService.azureImport({ ...importAzureForm, apiNames })
     }
-
-    hydrateFromProject(imported)
-    showImportModal.value = false
+    await followImport(job)
   } catch (e: any) {
     importError.value = e.response?.data?.error || e.message || 'Import failed.'
   } finally {
-    importBusy.value = false
+    importStarting.value = false
   }
 }
+
+let left = false
+onBeforeUnmount(() => { left = true })
+
+/** Uses the import when it is what the person is waiting for, and asks first when it would replace other work. */
+async function followImport(job: Job) {
+  const ended = await jobEnded(job)
+  if (left || ended.status === 'cancelled') return
+  if (ended.status !== 'done') {
+    markSeen(job.id)
+    if (showImportModal.value) importError.value = ended.message || 'Import failed.'
+    else importNews.value = { job: ended, error: ended.message || 'Import failed.' }
+  } else if (showImportModal.value || !hasAnalyzed.value) await useImport(ended)
+  else importNews.value = { job: ended, error: '' }
+}
+
+async function useImport(job: Job) {
+  try {
+    const imported = await jobResult<any>(job)
+    if (left) return
+    hydrateFromProject(imported)
+    importNews.value = null
+    showImportModal.value = false
+  } catch (e: any) {
+    importNews.value = { job, error: e.response?.data?.error || e.message || 'Import failed.' }
+  }
+  markSeen(job.id)
+}
+
+function dropImport() {
+  if (importNews.value) markSeen(importNews.value.job.id)
+  importNews.value = null
+}
+
+usePageJobs(['import'], job => { followImport(job) })
+usePageJobs(['azure-list'], (_job, result) => {
+  try { Object.assign(importAzureForm, JSON.parse(sessionStorage.getItem('azure-import-form') ?? '{}')) } catch { /* fill it in again */ }
+  importSource.value = 'azure'
+  showImportModal.value = true
+  loadAzureInventory(result<ApimInventory>())
+})
 
 function hydrateFromProject(imported: any) {
   projectName.value = imported.name || projectName.value
@@ -1939,6 +2022,13 @@ function defaultApiPolicy() {
 </policies>`
 }
 
+// Porter tells you where things stand, and looks the part
+const porterLine = computed(() => parseError.value ? 'I can\'t open that one. The reason is below.'
+  : rawSpec.value.trim() ? 'Got it. Shall I open it up?'
+  : 'Hi, I\'m Porter. Hand me a contract and I\'ll carry it to APIM.')
+watch(parseError, message => { if (message) porter('worried', 6000) })
+watch(hasAnalyzed, done => { if (done) porter('happy') })
+
 async function generateProject() {
   if (project.apis.length === 0) {
     parseError.value = 'Confirm at least one API before generating the package.'
@@ -1954,6 +2044,7 @@ async function generateProject() {
     ...project
   }
 
+  porter('busy')
   try {
     const blob = await projectService.downloadProject(projectData)
     const url = window.URL.createObjectURL(blob)
@@ -1962,8 +2053,29 @@ async function generateProject() {
     a.download = `${projectName.value.replace(/\s+/g, '-').toLowerCase()}-apim-project.zip`
     a.click()
     window.URL.revokeObjectURL(url)
+    porter('happy', 5000)
   } catch (error) {
+    porter('worried', 6000)
     parseError.value = error instanceof Error ? error.message : 'Failed to generate project.'
+  }
+}
+
+async function runInGateway() {
+  if (project.apis.length === 0) {
+    parseError.value = 'Confirm at least one API before running it in the local gateway.'
+    return
+  }
+  syncProjectArtifacts()
+  try {
+    await gatewayApi.loadProject({
+      name: projectName.value,
+      description: projectDescription.value,
+      globalPolicy: globalPolicy.value || undefined,
+      ...project
+    })
+    router.push('/gateway')
+  } catch (error: any) {
+    parseError.value = error?.response?.data?.error ?? (error instanceof Error ? error.message : 'Failed to load the project into the gateway.')
   }
 }
 
@@ -1976,11 +2088,11 @@ function syncProjectArtifacts() {
 
 function methodClass(method: string) {
   const classes: Record<string, string> = {
-    GET: 'bg-emerald-300 text-emerald-950',
-    POST: 'bg-cyan-300 text-cyan-950',
-    PUT: 'bg-amber-300 text-amber-950',
-    PATCH: 'bg-fuchsia-300 text-fuchsia-950',
-    DELETE: 'bg-rose-300 text-rose-950'
+    GET: 'bg-emerald-100 text-emerald-700',
+    POST: 'bg-info-100 text-info-700',
+    PUT: 'bg-amber-100 text-amber-700',
+    PATCH: 'bg-violet-100 text-violet-700',
+    DELETE: 'bg-rose-100 text-rose-700'
   }
 
   return classes[method] || 'bg-slate-200 text-slate-950'
@@ -1994,11 +2106,11 @@ function methodClass(method: string) {
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.6);
+  background: rgb(12 31 22 / 0.6);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(125, 211, 252, 0.55);
+  background: rgb(var(--g-300) / 0.55);
   border-radius: 999px;
 }
 </style>

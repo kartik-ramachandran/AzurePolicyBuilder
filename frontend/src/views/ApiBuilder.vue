@@ -1,8 +1,11 @@
 <template>
   <div class="api-builder">
-    <div class="mb-6">
-      <h1 class="text-3xl font-bold text-gray-900 mb-2">API Builder</h1>
-      <p class="text-gray-600">Select and compile endpoints from multiple OpenAPI specifications</p>
+    <div class="page-hero">
+      <div>
+        <div class="page-kicker">Pick and combine</div>
+        <h1 class="page-title">API Builder</h1>
+        <p class="page-says">Select and compile endpoints from multiple OpenAPI specifications</p>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -109,9 +112,7 @@
       <!-- Main Content -->
       <div class="lg:col-span-3">
         <div v-if="!selectedSpec" class="card text-center py-12">
-          <svg class="w-20 h-20 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-          </svg>
+          <PorterMark class="porter-quiet mx-auto mb-4" />
           <h2 class="text-2xl font-bold mb-2">Welcome to API Builder</h2>
           <p class="text-gray-600 mb-6">Build custom API specifications by selecting endpoints from multiple sources</p>
           
@@ -189,7 +190,7 @@
                     >
                       <span
                         :class="[
-                          'px-2 py-1 text-xs font-semibold rounded uppercase',
+                          'px-2 py-1 text-xs font-semibold rounded uppercase verb',
                           getMethodClass(String(method))
                         ]"
                       >
@@ -237,6 +238,7 @@
 </template>
 
 <script setup lang="ts">
+import PorterMark from '@/components/PorterMark.vue'
 import { ref, computed } from 'vue'
 
 interface OpenAPISpec {
@@ -392,9 +394,9 @@ function isSchemaSelected(specName: string | null, schemaName: string | number):
 
 function getMethodClass(method: string): string {
   const classes = {
-    get: 'bg-blue-100 text-blue-700',
-    post: 'bg-green-100 text-green-700',
-    put: 'bg-orange-100 text-orange-700',
+    get: 'bg-emerald-100 text-emerald-700',
+    post: 'bg-info-100 text-info-700',
+    put: 'bg-amber-100 text-amber-700',
     delete: 'bg-red-100 text-red-700',
     patch: 'bg-purple-100 text-purple-700',
     options: 'bg-gray-100 text-gray-700'

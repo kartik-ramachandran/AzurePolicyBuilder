@@ -1,5 +1,12 @@
 <template>
   <div class="policy-editor">
+    <div class="page-hero">
+      <div>
+        <div class="page-kicker">Write and check</div>
+        <h1 class="page-title">Policy Editor</h1>
+        <p class="page-says">Start from a template or a blank policy, then validate it before it goes anywhere.</p>
+      </div>
+    </div>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!-- Left sidebar - Templates -->
       <div class="lg:col-span-1">
@@ -40,12 +47,12 @@
               </svg>
               Validate Policy
             </button>
-            <button @click="exportArm" class="btn btn-secondary w-full">
+            <router-link to="/expressions" class="btn btn-secondary w-full">
               <svg class="w-4 h-4 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3l14 9-14 9V3z" />
               </svg>
-              Export ARM
-            </button>
+              Run expression on a sample request
+            </router-link>
             <button @click="saveAsFragment" class="btn btn-secondary w-full">
               <svg class="w-4 h-4 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
@@ -168,12 +175,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { usePolicyStore } from '@/stores/policy'
 import MonacoEditor from '@/components/MonacoEditor.vue'
 import ValidationPanel from '@/components/ValidationPanel.vue'
 import type { PolicyTemplate, ValidationResult } from '@/types/policy'
-import { exportService, validationService } from '@/services/api'
+import { validationService } from '@/services/api'
 
 const policyStore = usePolicyStore()
 
@@ -237,6 +244,14 @@ function onPolicyChange(value: string) {
 async function validateCurrent() {
   await policyStore.validatePolicy(policyXml.value)
 }
+
+// AI assistant inserts policies via the store; validate them immediately so bad XML is flagged on arrival
+watch(() => policyStore.currentPolicy, async value => {
+  if (value && value !== policyXml.value) {
+    policyXml.value = value
+    await policyStore.validatePolicy(value)
+  }
+})
 
 function formatXml() {
   try {
@@ -311,21 +326,6 @@ async function runExpressionValidation() {
     }
   } finally {
     validatingExpression.value = false
-  }
-}
-
-async function exportArm() {
-  try {
-    const armTemplate = await exportService.exportToArm(policyXml.value, 'api')
-    const blob = new Blob([JSON.stringify(armTemplate, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'apim-policy.json'
-    a.click()
-    URL.revokeObjectURL(url)
-  } catch (e) {
-    alert('Failed to export ARM template')
   }
 }
 </script>

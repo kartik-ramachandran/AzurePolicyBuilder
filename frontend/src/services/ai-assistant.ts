@@ -1,9 +1,7 @@
 import axios from 'axios'
-
-export interface AIMessage {
-  role: 'user' | 'assistant' | 'system'
-  content: string
-}
+import { computed, ref } from 'vue'
+import { jobPost, wasStopped } from '@/services/jobs'
+import { errorText } from '@/services/settings'
 
 export interface PolicyGenerationRequest {
   description: string
@@ -20,89 +18,64 @@ export interface PolicyGenerationResponse {
   securityNotes: string[]
 }
 
-export type AIProvider = 'openai' | 'azure'
+export type AiProviderId = 'claude' | 'openai' | 'azure' | 'ollama'
 
-export interface AIConfiguration {
-  provider: AIProvider
-  apiKey: string
-  /** OpenAI model name, or the Azure OpenAI / AI Foundry deployment name */
+export interface AiProviderInfo {
+  id: AiProviderId
   model: string
-  /** OpenAI-compatible base URL, or the Azure resource endpoint (https://<resource>.openai.azure.com or https://<resource>.services.ai.azure.com) */
-  baseURL: string
-  /** Azure only: api-version query parameter */
+  baseUrl: string
   apiVersion: string
+  /** The key itself is never returned */
+  hasKey: boolean
+  keySetAt: string | null
+  configured: boolean
 }
 
-const DEFAULT_CONFIG: AIConfiguration = {
-  provider: 'openai',
-  apiKey: '',
-  model: 'gpt-4',
-  baseURL: 'https://api.openai.com/v1',
-  apiVersion: '2024-10-21'
+export interface AiSettings { active: AiProviderId | null; providers: AiProviderInfo[] }
+
+/** key: undefined = keep the saved one, '' = remove it */
+export interface AiProviderInput { model?: string; baseUrl?: string; apiVersion?: string; key?: string }
+
+// The studio's own API holds the keys and calls the provider (AiController).
+const api = axios.create({ baseURL: '/api/ai' })
+
+export const aiApi = {
+  get: async () => (await api.get<AiSettings>('')).data,
+  save: async (id: AiProviderId, input: AiProviderInput) => (await api.put<AiSettings>(`/${id}`, input)).data,
+  remove: async (id: AiProviderId) => (await api.delete<AiSettings>(`/${id}`)).data,
+  test: async (id: AiProviderId, input: AiProviderInput) => (await jobPost<{ message: string }>(api, `/${id}/test`, input)).message,
+  models: async (id: AiProviderId, input: AiProviderInput) => (await api.post<{ models: string[] }>(`/${id}/models`, input)).data.models
+}
+
+export const aiSettings = ref<AiSettings | null>(null)
+export const activeAi = computed(() => aiSettings.value?.providers.find(p => p.id === aiSettings.value?.active && p.configured) ?? null)
+
+const OLD_KEY = 'apim-ai-config'
+
+export async function refreshAi() {
+  aiSettings.value = await aiApi.get()
+  // Earlier versions kept the key in this browser's storage: hand it to the studio, then delete it here
+  const old = localStorage.getItem(OLD_KEY)
+  if (!old) return
+  let config: { provider?: string; apiKey?: string; model?: string; baseURL?: string; apiVersion?: string } = {}
+  try { config = JSON.parse(old) ?? {} } catch { /* unreadable, so nothing to keep */ }
+  if (config.apiKey && !aiSettings.value.active) {
+    try {
+      aiSettings.value = await aiApi.save(config.provider === 'azure' ? 'azure' : 'openai', {
+        key: config.apiKey, model: config.model, baseUrl: config.baseURL, apiVersion: config.apiVersion
+      })
+    } catch { return /* incomplete, so leave it for another try */ }
+  }
+  localStorage.removeItem(OLD_KEY)
 }
 
 class AIAssistantService {
-  private config: AIConfiguration = { ...DEFAULT_CONFIG }
-
-  constructor() {
-    this.loadConfiguration()
-  }
-
-  private loadConfiguration() {
-    const config = localStorage.getItem('apim-ai-config')
-    if (config) {
-      try {
-        const saved = JSON.parse(config)
-        this.config = {
-          provider: saved.provider === 'azure' ? 'azure' : 'openai',
-          apiKey: saved.apiKey || '',
-          model: saved.model || DEFAULT_CONFIG.model,
-          baseURL: saved.baseURL || DEFAULT_CONFIG.baseURL,
-          apiVersion: saved.apiVersion || DEFAULT_CONFIG.apiVersion
-        }
-      } catch (error) {
-        console.warn('Failed to load AI configuration:', error)
-      }
+  private async ask(system: string, prompt: string, task: string): Promise<string> {
+    try {
+      return (await jobPost<{ text: string }>(api, '/chat', { system, prompt, task })).text
+    } catch (error) {
+      throw wasStopped(error) ? error : new Error(errorText(error))
     }
-  }
-
-  public saveConfiguration(config: Partial<AIConfiguration>) {
-    this.config = { ...this.config, ...config }
-    localStorage.setItem('apim-ai-config', JSON.stringify(this.config))
-  }
-
-  public getConfiguration(): AIConfiguration {
-    return { ...this.config }
-  }
-
-  public isConfigured(): boolean {
-    return !!this.config.apiKey
-  }
-
-  private async chatCompletion(messages: AIMessage[], temperature: number, maxTokens: number): Promise<string> {
-    const { provider, apiKey, model, baseURL, apiVersion } = this.config
-    const trimmedBase = baseURL.replace(/\/+$/, '')
-
-    const url =
-      provider === 'azure'
-        ? `${trimmedBase}/openai/deployments/${model}/chat/completions?api-version=${apiVersion}`
-        : `${trimmedBase}/chat/completions`
-
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (provider === 'azure') {
-      headers['api-key'] = apiKey
-    } else {
-      headers['Authorization'] = `Bearer ${apiKey}`
-    }
-
-    // Azure infers the model from the deployment in the URL; sending it anyway is harmless
-    const response = await axios.post(
-      url,
-      { model, messages, temperature, max_tokens: maxTokens },
-      { headers }
-    )
-
-    return response.data.choices[0].message.content
   }
 
   private buildPolicyPrompt(request: PolicyGenerationRequest): string {
@@ -137,40 +110,18 @@ SECURITY_NOTES:
   }
 
   public async generatePolicy(request: PolicyGenerationRequest): Promise<PolicyGenerationResponse> {
-    if (!this.isConfigured()) {
-      throw new Error('AI Assistant is not configured. Please provide an API key in settings.')
-    }
-
-    const messages: AIMessage[] = [
-      {
-        role: 'system',
-        content: 'You are an expert in Azure API Management policies. You help developers create secure, efficient, and best-practice APIM policy fragments. Always provide valid XML that follows APIM policy syntax.'
-      },
-      {
-        role: 'user',
-        content: this.buildPolicyPrompt(request)
-      }
-    ]
-
-    try {
-      // Lower temperature for more consistent code generation
-      const content = await this.chatCompletion(messages, 0.3, 2000)
-      return this.parseResponse(content)
-    } catch (error: any) {
-      if (error.response?.status === 401) {
-        throw new Error('Invalid API key. Please check your settings.')
-      } else if (error.response?.status === 429) {
-        throw new Error('Rate limit exceeded. Please try again later.')
-      } else {
-        throw new Error(`AI service error: ${error.message}`)
-      }
-    }
+    return this.parseResponse(await this.ask(
+      'You are an expert in Azure API Management policies. You help developers create secure, efficient, and best-practice APIM policy fragments. Always provide valid XML that follows APIM policy syntax.',
+      this.buildPolicyPrompt(request),
+      'generate a policy'
+    ))
   }
 
-  private parseResponse(content: string): PolicyGenerationResponse {
-    // Extract policy XML
-    const policyMatch = content.match(/POLICY_FRAGMENT:([\s\S]*?)(?=EXPLANATION:|$)/i)
-    const policyXml = policyMatch ? policyMatch[1].trim() : ''
+  public parseResponse(content: string): PolicyGenerationResponse {
+    // Extract policy XML. Smaller models often skip the headings, so fall back to a code block, then the whole answer
+    const policyMatch = content.match(/POLICY_FRAGMENT:?\**:?([\s\S]*?)(?=\**EXPLANATION:|$)/i)
+    const section = policyMatch?.[1] ?? content
+    const policyXml = (section.match(/```(?:xml)?\s*\n([\s\S]*?)```/i)?.[1] ?? section).trim()
 
     // Extract explanation
     const explanationMatch = content.match(/EXPLANATION:([\s\S]*?)(?=PREREQUISITES:|$)/i)
@@ -201,48 +152,24 @@ SECURITY_NOTES:
   }
 
   public async explainPolicy(policyXml: string): Promise<string> {
-    if (!this.isConfigured()) {
-      throw new Error('AI Assistant is not configured. Please provide an API key in settings.')
-    }
-
-    const messages: AIMessage[] = [
-      {
-        role: 'system',
-        content: 'You are an expert in Azure API Management policies. You help developers understand APIM policies by providing clear, concise explanations.'
-      },
-      {
-        role: 'user',
-        content: `Please explain the following Azure APIM policy in simple terms:
+    return this.ask(
+      'You are an expert in Azure API Management policies. You help developers understand APIM policies by providing clear, concise explanations.',
+      `Please explain the following Azure APIM policy in simple terms:
 
 ${policyXml}
 
 Provide:
 1. What this policy does
 2. When to use it
-3. Any potential issues or limitations`
-      }
-    ]
-
-    try {
-      return await this.chatCompletion(messages, 0.5, 1000)
-    } catch (error: any) {
-      throw new Error(`AI service error: ${error.message}`)
-    }
+3. Any potential issues or limitations`,
+      'explain a policy'
+    )
   }
 
   public async improvePolicy(policyXml: string, requirements: string): Promise<string> {
-    if (!this.isConfigured()) {
-      throw new Error('AI Assistant is not configured. Please provide an API key in settings.')
-    }
-
-    const messages: AIMessage[] = [
-      {
-        role: 'system',
-        content: 'You are an expert in Azure API Management policies. You help developers improve their APIM policies for better security, performance, and best practices.'
-      },
-      {
-        role: 'user',
-        content: `Please improve the following Azure APIM policy based on these requirements:
+    return this.ask(
+      'You are an expert in Azure API Management policies. You help developers improve their APIM policies for better security, performance, and best practices.',
+      `Please improve the following Azure APIM policy based on these requirements:
 
 Current Policy:
 ${policyXml}
@@ -250,15 +177,9 @@ ${policyXml}
 Requirements:
 ${requirements}
 
-Provide the improved policy XML with explanations of the changes.`
-      }
-    ]
-
-    try {
-      return await this.chatCompletion(messages, 0.3, 2000)
-    } catch (error: any) {
-      throw new Error(`AI service error: ${error.message}`)
-    }
+Provide the improved policy XML with explanations of the changes.`,
+      'improve a policy'
+    )
   }
 }
 

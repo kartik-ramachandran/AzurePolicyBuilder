@@ -43,3 +43,6 @@ coverage/
 *.cover
 .pytest_cache/
 TestResults/
+
+# APIM onboarding scratch (specs pulled from services, briefs)
+.apim-onboarding/

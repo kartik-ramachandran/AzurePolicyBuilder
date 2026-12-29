@@ -69,6 +69,24 @@ CREATE TABLE IF NOT EXISTS NamedValues (
     Value TEXT NOT NULL DEFAULT '',
     Secret INTEGER NOT NULL DEFAULT 0,
     TagsJson TEXT NOT NULL DEFAULT '[]'
+);
+
+-- Git repositories the studio pulls definitions from and commits back to.
+-- TokenProtected is ciphertext from ASP.NET Data Protection; the API never returns it.
+CREATE TABLE IF NOT EXISTS GitConnections (
+    Id TEXT PRIMARY KEY,
+    Name TEXT NOT NULL,
+    RepoUrl TEXT NOT NULL,
+    Branch TEXT NOT NULL DEFAULT 'main',
+    LocalPath TEXT NOT NULL,
+    ApimFolder TEXT NOT NULL DEFAULT '',
+    ConfigFile TEXT NOT NULL DEFAULT '',
+    AuthorName TEXT NOT NULL DEFAULT '',
+    AuthorEmail TEXT NOT NULL DEFAULT '',
+    TokenProtected TEXT,
+    TokenSetAt TEXT,
+    CreatedAt TEXT NOT NULL,
+    UpdatedAt TEXT NOT NULL
 );";
         command.ExecuteNonQuery();
     }

@@ -5,6 +5,19 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import * as monaco from 'monaco-editor'
+import { isDark } from '@/services/theme'
+
+// The editor's own colours, so that it sits on a card without a seam
+monaco.editor.defineTheme('studio-light', {
+  base: 'vs', inherit: true,
+  rules: [{ token: 'tag', foreground: '1b5a41' }, { token: 'attribute.name', foreground: '8f5e00' }, { token: 'attribute.value', foreground: '185fa2' }, { token: 'comment', foreground: '66756b' }],
+  colors: { 'editor.background': '#ffffff', 'editorLineNumber.foreground': '#94a398', 'editorLineNumber.activeForeground': '#1b5a41', 'editor.lineHighlightBackground': '#f5f8f2', 'editor.selectionBackground': '#ddf58a', 'editorCursor.foreground': '#1b5a41' }
+})
+monaco.editor.defineTheme('studio-dark', {
+  base: 'vs-dark', inherit: true,
+  rules: [{ token: 'tag', foreground: '9df0c0' }, { token: 'attribute.name', foreground: 'ffd067' }, { token: 'attribute.value', foreground: '98ccf6' }, { token: 'comment', foreground: '8fa898' }],
+  colors: { 'editor.background': '#0f2118', 'editorLineNumber.foreground': '#5f7a69', 'editorLineNumber.activeForeground': '#d2ff4f', 'editor.lineHighlightBackground': '#14281d', 'editor.selectionBackground': '#47601a', 'editorCursor.foreground': '#d2ff4f' }
+})
 
 interface Props {
   modelValue: string
@@ -16,7 +29,6 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   language: 'xml',
-  theme: 'vs-light',
   readonly: false,
   options: () => ({})
 })
@@ -39,7 +51,7 @@ onMounted(() => {
   editor = monaco.editor.create(editorContainer.value, {
     value: props.modelValue,
     language: props.language,
-    theme: props.theme,
+    theme: props.theme ?? (isDark.value ? 'studio-dark' : 'studio-light'),
     readOnly: props.readonly,
     automaticLayout: true,
     minimap: { enabled: true },
@@ -61,6 +73,8 @@ onMounted(() => {
     }
   })
 })
+
+watch(isDark, dark => { if (!props.theme) monaco.editor.setTheme(dark ? 'studio-dark' : 'studio-light') })
 
 // Watch for external changes
 watch(() => props.modelValue, (newValue) => {

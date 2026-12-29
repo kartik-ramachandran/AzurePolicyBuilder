@@ -1,5 +1,5 @@
 <template>
-  <div class="validation-panel bg-white border border-gray-200 rounded-lg p-4">
+  <div class="validation-panel card">
     <div class="flex items-center justify-between mb-3">
       <h3 class="text-lg font-semibold text-gray-900">Validation Results</h3>
       <span 

@@ -4,35 +4,36 @@
     <button
       v-if="!showPanel"
       @click="showPanel = true"
-      class="bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-full p-4 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-110"
-      title="AI Assistant"
+      class="assistant-fab"
+      title="Ask Porter, the AI assistant"
+      aria-label="Ask Porter, the AI assistant"
     >
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-      </svg>
+      <PorterBot v-if="!portersOut" />
+      <ChatBubbleLeftRightIcon v-else class="h-6 w-6" />
     </button>
 
     <!-- AI Assistant Panel -->
     <div
       v-if="showPanel"
-      class="bg-white rounded-lg shadow-2xl w-96 max-h-[600px] flex flex-col"
+      class="assistant-panel bg-white rounded-lg shadow-2xl w-96 max-w-[calc(100vw-2rem)] max-h-[600px] flex flex-col"
     >
       <!-- Header -->
-      <div class="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-4 rounded-t-lg flex justify-between items-center">
+      <div class="assistant-head flex justify-between items-center">
         <div class="flex items-center gap-2">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-          </svg>
-          <span class="font-semibold">AI Assistant</span>
+          <span class="assistant-head__porter"><PorterBot /></span>
+          <span class="min-w-0">
+            <span class="block font-semibold">Ask Porter</span>
+            <span v-if="activeAi" class="block max-w-[13rem] truncate text-xs opacity-80">{{ activeAi.model }}</span>
+          </span>
         </div>
         <div class="flex items-center gap-2">
-          <button @click="showSettings = true" class="hover:bg-white/20 p-1 rounded">
+          <button @click="openSettings" class="hover:bg-white/20 p-1 rounded" title="AI settings" aria-label="AI settings">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
           </button>
-          <button @click="showPanel = false" class="hover:bg-white/20 p-1 rounded">
+          <button @click="showPanel = false" class="hover:bg-white/20 p-1 rounded" title="Close" aria-label="Close">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -42,17 +43,11 @@
 
       <!-- Content -->
       <div class="flex-1 overflow-y-auto p-4 space-y-3">
-        <!-- Not Configured Warning -->
-        <div v-if="!isConfigured" class="bg-yellow-50 border border-yellow-200 rounded p-3 text-sm">
-          <div class="flex items-start gap-2">
-            <svg class="w-5 h-5 text-yellow-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <div>
-              <p class="font-medium text-yellow-900">AI Assistant not configured</p>
-              <p class="text-yellow-700 mt-1">Click settings to add your OpenAI or Azure AI Foundry API key</p>
-            </div>
-          </div>
+        <!-- Not set up yet -->
+        <div v-if="!activeAi" class="space-y-3 py-2 text-center">
+          <p class="font-semibold text-gray-900">Porter needs an AI to think with</p>
+          <p class="text-sm text-gray-600">Use Claude, OpenAI or Azure with an API key, or run Ollama on this machine for free.</p>
+          <button class="btn btn-primary w-full" @click="openSettings">Set up in Settings</button>
         </div>
 
         <!-- Quick Actions -->
@@ -156,7 +151,7 @@
           <button
             @click="handleGenerate"
             :disabled="loading || !generateRequest.description"
-            class="w-full bg-purple-600 text-white py-2 rounded font-medium text-sm hover:bg-purple-700 disabled:bg-gray-400"
+            class="w-full bg-blue-600 text-white py-2 rounded font-medium text-sm hover:bg-blue-700 disabled:bg-gray-400"
           >
             {{ loading ? 'Generating...' : 'Generate Policy' }}
           </button>
@@ -243,6 +238,36 @@
           <div class="bg-gray-50 p-3 rounded text-xs overflow-x-auto">
             <pre class="whitespace-pre-wrap">{{ result }}</pre>
           </div>
+
+          <!-- AI output is checked by the same validator the gateway uses before anyone trusts it -->
+          <div v-if="resultValidation" class="rounded border p-2 text-xs"
+               :class="resultValidation.isValid ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'">
+            <div class="font-semibold">
+              {{ resultValidation.isValid ? 'Validated: no errors' : `Validation failed: ${resultValidation.errors.length} error(s)` }}
+              <span v-if="resultValidation.warnings.length" class="font-normal"> · {{ resultValidation.warnings.length }} warning(s)</span>
+              <span class="ml-1 font-normal text-gray-500" title="Checked with APIM policy rules: XML, placement, required attributes, and every C# expression compiled against the APIM allow-list. Validated against the project loaded in the local gateway when one is loaded.">(i)</span>
+            </div>
+            <ul class="mt-1 space-y-0.5">
+              <li v-for="(e, i) in resultValidation.errors.slice(0, 6)" :key="'e' + i">L{{ e.line }}: {{ e.message }}</li>
+              <li v-for="(w, i) in resultValidation.warnings.slice(0, 3)" :key="'w' + i" class="text-amber-700">L{{ w.line }}: {{ w.message }}</li>
+            </ul>
+          </div>
+          <div v-if="resultValidation && activeMode === 'generate'" class="flex gap-2">
+            <button
+              class="flex-1 rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              :disabled="!resultValidation.isValid && !confirmInvalid"
+              @click="openInEditor"
+            >Open in Policy Editor</button>
+            <label v-if="!resultValidation.isValid" class="flex items-center gap-1 text-[11px] text-gray-600">
+              <input v-model="confirmInvalid" type="checkbox" /> open anyway
+            </label>
+          </div>
+        </div>
+
+        <div v-if="loading && jobsOf('ai-chat').length" class="flex items-center gap-3 border-t pt-3 text-xs text-gray-600">
+          <span class="running-job__spin" aria-hidden="true"></span>
+          <span class="flex-1">Porter is on it. You can close this or go to another page.</span>
+          <button type="button" class="font-semibold text-blue-600 hover:underline" @click="stopJob(jobsOf('ai-chat')[0].id)">Stop</button>
         </div>
 
         <!-- Error -->
@@ -251,116 +276,59 @@
         </div>
       </div>
     </div>
-
-    <!-- Settings Modal -->
-    <div v-if="showSettings" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-        <h3 class="text-lg font-semibold mb-4">AI Assistant Settings</h3>
-        
-        <div class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Provider</label>
-            <select v-model="settingsForm.provider" class="w-full border border-gray-300 rounded px-3 py-2" @change="onProviderChange">
-              <option value="openai">OpenAI</option>
-              <option value="azure">Azure OpenAI / AI Foundry</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">API Key</label>
-            <input
-              v-model="settingsForm.apiKey"
-              type="password"
-              :placeholder="settingsForm.provider === 'azure' ? 'Azure API key' : 'sk-...'"
-              class="w-full border border-gray-300 rounded px-3 py-2"
-            />
-            <p class="text-xs text-gray-600 mt-1">Your API key is stored locally and never sent to our servers</p>
-          </div>
-
-          <template v-if="settingsForm.provider === 'openai'">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Model</label>
-              <select v-model="settingsForm.model" class="w-full border border-gray-300 rounded px-3 py-2">
-                <option value="gpt-4">GPT-4</option>
-                <option value="gpt-4-turbo">GPT-4 Turbo</option>
-                <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Base URL (Optional)</label>
-              <input
-                v-model="settingsForm.baseURL"
-                type="text"
-                placeholder="https://api.openai.com/v1"
-                class="w-full border border-gray-300 rounded px-3 py-2"
-              />
-              <p class="text-xs text-gray-600 mt-1">For OpenAI-compatible endpoints</p>
-            </div>
-          </template>
-
-          <template v-else>
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Azure Endpoint</label>
-              <input
-                v-model="settingsForm.baseURL"
-                type="text"
-                placeholder="https://my-resource.openai.azure.com"
-                class="w-full border border-gray-300 rounded px-3 py-2"
-              />
-              <p class="text-xs text-gray-600 mt-1">Your Azure OpenAI or AI Foundry resource endpoint</p>
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Deployment Name</label>
-              <input
-                v-model="settingsForm.model"
-                type="text"
-                placeholder="gpt-4o"
-                class="w-full border border-gray-300 rounded px-3 py-2"
-              />
-              <p class="text-xs text-gray-600 mt-1">The name of your model deployment in Azure</p>
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">API Version</label>
-              <input
-                v-model="settingsForm.apiVersion"
-                type="text"
-                placeholder="2024-10-21"
-                class="w-full border border-gray-300 rounded px-3 py-2"
-              />
-            </div>
-          </template>
-        </div>
-
-        <div class="flex gap-2 justify-end mt-6">
-          <button @click="showSettings = false" class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded">
-            Cancel
-          </button>
-          <button @click="saveSettings" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700">
-            Save
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import { aiAssistant } from '@/services/ai-assistant'
+import { ChatBubbleLeftRightIcon } from '@heroicons/vue/24/outline'
+import PorterBot from '@/components/PorterBot.vue'
+import { porter, portersOut } from '@/services/porter'
+import { ref, reactive, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { activeAi, aiAssistant, refreshAi } from '@/services/ai-assistant'
 import { usePolicyStore } from '@/stores/policy'
+import { gatewayApi, type ValidationResultDto } from '@/services/gateway'
+import { errorText } from '@/services/settings'
+import { jobEnded, jobResult, jobsOf, markSeen, openers, stopJob, usePageJobs, wasStopped, type Job } from '@/services/jobs'
 
 const policyStore = usePolicyStore()
+const router = useRouter()
+const resultValidation = ref<ValidationResultDto | null>(null)
+const confirmInvalid = ref(false)
+
+/** Wrap a bare section snippet so it can be validated as a full policy document. */
+function asPolicyDocument(xml: string, section: string): string {
+  const trimmed = xml.trim().replace(/^```(?:xml)?\s*/i, '').replace(/```\s*$/, '').trim()
+  if (/^<(policies|fragment)[\s>]/.test(trimmed)) return trimmed
+  const sections = ['inbound', 'backend', 'outbound', 'on-error']
+  return '<policies>\n' + sections.map(s => `  <${s}>\n    <base />${s === section ? '\n' + trimmed : ''}\n  </${s}>`).join('\n') + '\n</policies>'
+}
+
+async function validateResult(section: string) {
+  resultValidation.value = null
+  confirmInvalid.value = false
+  const xml = asPolicyDocument(result.value, section)
+  if (!xml.includes('<')) return
+  result.value = xml
+  try {
+    resultValidation.value = await gatewayApi.validate(xml)
+  } catch {
+    resultValidation.value = { isValid: false, errors: [{ line: 0, column: 0, message: 'Validation service unavailable — not checked.', severity: 'error' }], warnings: [] }
+  }
+}
+
+function openInEditor() {
+  policyStore.setCurrentPolicy(result.value)
+  showPanel.value = false
+  router.push('/editor')
+}
 
 const showPanel = ref(false)
-const showSettings = ref(false)
 const activeMode = ref<'generate' | 'explain' | 'improve' | null>(null)
 const loading = ref(false)
+watch(loading, on => porter(on ? 'busy' : 'calm'))
 const result = ref('')
 const error = ref('')
-const isConfigured = ref(false)
 const policyInput = ref('')
 const improveRequirements = ref('')
 
@@ -370,27 +338,11 @@ const generateRequest = reactive({
   securityLevel: 'medium' as 'low' | 'medium' | 'high'
 })
 
-const settingsForm = reactive({
-  provider: 'openai' as 'openai' | 'azure',
-  apiKey: '',
-  model: 'gpt-4',
-  baseURL: 'https://api.openai.com/v1',
-  apiVersion: '2024-10-21'
-})
+watch(showPanel, open => { if (open) refreshAi().catch(() => { error.value = "Can't reach the studio's server." }) })
 
-onMounted(() => {
-  isConfigured.value = aiAssistant.isConfigured()
-  Object.assign(settingsForm, aiAssistant.getConfiguration())
-})
-
-function onProviderChange() {
-  if (settingsForm.provider === 'azure') {
-    if (settingsForm.baseURL === 'https://api.openai.com/v1') settingsForm.baseURL = ''
-    if (settingsForm.model.startsWith('gpt-3') || settingsForm.model.startsWith('gpt-4')) settingsForm.model = ''
-  } else {
-    if (!settingsForm.baseURL) settingsForm.baseURL = 'https://api.openai.com/v1'
-    if (!settingsForm.model) settingsForm.model = 'gpt-4'
-  }
+function openSettings() {
+  showPanel.value = false
+  router.push('/settings?tab=ai')
 }
 
 async function handleGenerate() {
@@ -399,10 +351,12 @@ async function handleGenerate() {
   result.value = ''
 
   try {
+    sessionStorage.setItem('porter-section', generateRequest.policyType)
     const response = await aiAssistant.generatePolicy(generateRequest)
     result.value = response.policyXml
+    await validateResult(generateRequest.policyType)
   } catch (err: any) {
-    error.value = err.message || 'Failed to generate policy'
+    if (!wasStopped(err)) error.value = err.message || 'Failed to generate policy'
   } finally {
     loading.value = false
   }
@@ -412,11 +366,12 @@ async function handleExplain() {
   loading.value = true
   error.value = ''
   result.value = ''
+  resultValidation.value = null
 
   try {
     result.value = await aiAssistant.explainPolicy(policyInput.value)
   } catch (err: any) {
-    error.value = err.message || 'Failed to explain policy'
+    if (!wasStopped(err)) error.value = err.message || 'Failed to explain policy'
   } finally {
     loading.value = false
   }
@@ -426,6 +381,7 @@ async function handleImprove() {
   loading.value = true
   error.value = ''
   result.value = ''
+  resultValidation.value = null
 
   try {
     result.value = await aiAssistant.improvePolicy(
@@ -433,27 +389,35 @@ async function handleImprove() {
       improveRequirements.value.trim() || 'Apply security, performance, and best-practice improvements'
     )
   } catch (err: any) {
-    error.value = err.message || 'Failed to improve policy'
+    if (!wasStopped(err)) error.value = err.message || 'Failed to improve policy'
   } finally {
     loading.value = false
   }
 }
 
-function saveSettings() {
-  if (settingsForm.provider === 'azure' && (!settingsForm.baseURL.trim() || !settingsForm.model.trim())) {
-    alert('Azure requires an endpoint and a deployment name')
-    return
+/** An answer asked for before a reload, or opened from the Jobs page. */
+async function resume(job: Job) {
+  if (loading.value) return
+  activeMode.value = /generate/.test(job.title) ? 'generate' : /improve/.test(job.title) ? 'improve' : 'explain'
+  loading.value = true
+  error.value = ''
+  result.value = ''
+  resultValidation.value = null
+  try {
+    const { text } = await jobResult<{ text: string }>(await jobEnded(job))
+    markSeen(job.id)
+    if (activeMode.value === 'generate') {
+      result.value = aiAssistant.parseResponse(text).policyXml
+      await validateResult(sessionStorage.getItem('porter-section') ?? 'inbound')
+    } else result.value = text
+  } catch (err) {
+    if (!wasStopped(err)) error.value = errorText(err)
+  } finally {
+    loading.value = false
   }
-  aiAssistant.saveConfiguration({
-    provider: settingsForm.provider,
-    apiKey: settingsForm.apiKey,
-    model: settingsForm.model,
-    baseURL: settingsForm.baseURL,
-    apiVersion: settingsForm.apiVersion
-  })
-  isConfigured.value = aiAssistant.isConfigured()
-  showSettings.value = false
 }
+usePageJobs(['ai-chat'], resume, { shown: () => showPanel.value })
+openers['ai-chat'] = job => { showPanel.value = true; resume(job) }
 
 function copyResult() {
   navigator.clipboard.writeText(result.value)

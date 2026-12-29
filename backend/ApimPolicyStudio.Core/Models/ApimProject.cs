@@ -11,6 +11,7 @@ public class ApimProject
     public List<Product> Products { get; set; } = new();
     public List<string> Tags { get; set; } = new();
     public List<Schema> Schemas { get; set; } = new();
+    public List<VersionSet> VersionSets { get; set; } = new();
     public string? GlobalPolicy { get; set; }
 }
 
@@ -23,6 +24,7 @@ public class ApiDefinition
     public List<string> Protocols { get; set; } = new() { "https" };
     public string? ServiceUrl { get; set; }
     public string? SubscriptionKeyParameterName { get; set; }
+    public string? SubscriptionKeyQueryParameterName { get; set; }
     public string? ApiVersion { get; set; }
     public string? ApiVersionSetId { get; set; }
     public string ApiRevision { get; set; } = "1";
@@ -32,6 +34,9 @@ public class ApiDefinition
     public List<Operation> Operations { get; set; } = new();
     public string? SpecificationFormat { get; set; } // "openapi", "swagger", etc.
     public string? SpecificationContent { get; set; }
+
+    /// <summary>Original apiInformation.json, kept so export only changes the fields the studio edits.</summary>
+    public string? InformationJson { get; set; }
 }
 
 public class Operation
@@ -51,6 +56,7 @@ public class Backend
     public string Url { get; set; } = string.Empty;
     public string Protocol { get; set; } = "http";
     public Dictionary<string, string>? Properties { get; set; }
+    public string? InformationJson { get; set; }
 }
 
 public class NamedValue
@@ -60,6 +66,8 @@ public class NamedValue
     public string Value { get; set; } = string.Empty;
     public bool Secret { get; set; } = false;
     public List<string> Tags { get; set; } = new();
+    public string? KeyVaultSecretIdentifier { get; set; }
+    public string? InformationJson { get; set; }
 }
 
 public class PolicyFragmentDefinition
@@ -67,6 +75,7 @@ public class PolicyFragmentDefinition
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string PolicyContent { get; set; } = string.Empty;
+    public string? InformationJson { get; set; }
 }
 
 public class Product
@@ -77,7 +86,22 @@ public class Product
     public bool SubscriptionRequired { get; set; } = true;
     public bool ApprovalRequired { get; set; } = false;
     public bool Published { get; set; } = true;
+    public int? SubscriptionsLimit { get; set; }
     public List<string> Apis { get; set; } = new();
+    public List<string> Groups { get; set; } = new();
+    public string? Policy { get; set; }
+    public string? InformationJson { get; set; }
+}
+
+public class VersionSet
+{
+    public string Name { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string VersioningScheme { get; set; } = "Segment";
+    public string? VersionHeaderName { get; set; }
+    public string? VersionQueryName { get; set; }
+    public string? InformationJson { get; set; }
 }
 
 public class Schema

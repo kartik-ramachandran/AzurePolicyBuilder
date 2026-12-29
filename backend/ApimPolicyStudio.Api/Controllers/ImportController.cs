@@ -105,7 +105,7 @@ public class ImportController : ControllerBase
     }
 
     [HttpPost("github")]
-    public async Task<ActionResult<ApimProject>> ImportGitHub([FromBody] GitHubImportRequest request)
+    public async Task<ActionResult<ApimProject>> ImportGitHub([FromBody] GitHubImportRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.RepoUrl))
         {
@@ -131,12 +131,12 @@ public class ImportController : ControllerBase
             if (string.IsNullOrEmpty(branch))
             {
                 using var repoInfo = JsonDocument.Parse(
-                    await GetStringOrThrowAsync(client, $"https://api.github.com/repos/{owner}/{repo}"));
+                    await GetStringOrThrowAsync(client, $"https://api.github.com/repos/{owner}/{repo}", ct));
                 branch = repoInfo.RootElement.GetProperty("default_branch").GetString() ?? "main";
             }
 
             using var tree = JsonDocument.Parse(await GetStringOrThrowAsync(client,
-                $"https://api.github.com/repos/{owner}/{repo}/git/trees/{Uri.EscapeDataString(branch)}?recursive=1"));
+                $"https://api.github.com/repos/{owner}/{repo}/git/trees/{Uri.EscapeDataString(branch)}?recursive=1", ct));
 
             var subPath = request.Path?.Trim().Trim('/') ?? string.Empty;
             var files = new Dictionary<string, string>();
@@ -157,7 +157,7 @@ public class ImportController : ControllerBase
                 if (node.TryGetProperty("size", out var size) && size.GetInt64() > MaxFileBytes) continue;
 
                 var rawUrl = $"https://raw.githubusercontent.com/{owner}/{repo}/{Uri.EscapeDataString(branch)}/{path}";
-                files[path] = await GetStringOrThrowAsync(client, rawUrl);
+                files[path] = await GetStringOrThrowAsync(client, rawUrl, ct);
             }
 
             if (files.Count == 0)
@@ -178,14 +178,14 @@ public class ImportController : ControllerBase
         }
     }
 
-    private static async Task<string> GetStringOrThrowAsync(HttpClient client, string url)
+    private static async Task<string> GetStringOrThrowAsync(HttpClient client, string url, CancellationToken ct)
     {
-        var response = await client.GetAsync(url);
+        var response = await client.GetAsync(url, ct);
         if (!response.IsSuccessStatusCode)
         {
             throw new HttpRequestException($"GET {url} returned {(int)response.StatusCode}", null, response.StatusCode);
         }
-        return await response.Content.ReadAsStringAsync();
+        return await response.Content.ReadAsStringAsync(ct);
     }
 
     private static bool HasImportableExtension(string path)

@@ -34,6 +34,7 @@ public class ApimProjectImportService
         ParseProducts(files, project);
         ParseTags(files, project);
         ParseSchemas(files, project);
+        ParseVersionSets(files, project);
 
         return project;
     }
@@ -63,7 +64,7 @@ public class ApimProjectImportService
 
     private static readonly HashSet<string> SectionMarkers = new()
     {
-        "apis", "backends", "namedvalues", "policyfragments", "products", "tags", "schemas"
+        "apis", "backends", "namedvalues", "policyfragments", "products", "tags", "schemas", "versionsets"
     };
 
     /// <summary>
@@ -160,6 +161,7 @@ public class ApimProjectImportService
 
             if (apiFiles.TryGetValue("apiInformation.json", out var infoJson) && TryParseJson(infoJson, out var info))
             {
+                api.InformationJson = infoJson;
                 api.Name = GetString(info, "name") ?? folderName;
                 if (TryGetProperty(info, "properties", out var props))
                 {
@@ -178,6 +180,7 @@ public class ApimProjectImportService
                     if (TryGetProperty(props, "subscriptionKeyParameterNames", out var keyNames))
                     {
                         api.SubscriptionKeyParameterName = GetString(keyNames, "header");
+                        api.SubscriptionKeyQueryParameterName = GetString(keyNames, "query");
                     }
                 }
             }
@@ -215,9 +218,21 @@ public class ApimProjectImportService
                 }
             }
 
+            // APIOps extractor output has no operationInformation.json: operations come from the
+            // specification (operationId == operation folder name) and folders only hold policy.xml.
+            foreach (var specOp in OpenApiOperations.Read(api.SpecificationContent, api.SpecificationFormat))
+            {
+                if (!operationGroups.ContainsKey(specOp.Name))
+                {
+                    api.Operations.Add(specOp);
+                }
+            }
+
             foreach (var (opFolder, opFiles) in operationGroups)
             {
-                var operation = new Operation { Name = opFolder, DisplayName = opFolder, Method = "GET", UrlTemplate = "/" };
+                var fromSpec = OpenApiOperations.Read(api.SpecificationContent, api.SpecificationFormat)
+                    .FirstOrDefault(o => string.Equals(o.Name, opFolder, StringComparison.OrdinalIgnoreCase));
+                var operation = fromSpec ?? new Operation { Name = opFolder, DisplayName = opFolder, Method = "GET", UrlTemplate = "/" };
 
                 if (opFiles.TryGetValue("operationInformation.json", out var opJson) && TryParseJson(opJson, out var opInfo))
                 {
@@ -251,6 +266,7 @@ public class ApimProjectImportService
 
             if (backendFiles.TryGetValue("backendInformation.json", out var json) && TryParseJson(json, out var info))
             {
+                backend.InformationJson = json;
                 backend.Name = GetString(info, "name") ?? folderName;
                 if (TryGetProperty(info, "properties", out var props))
                 {
@@ -272,6 +288,7 @@ public class ApimProjectImportService
 
             if (nvFiles.TryGetValue("namedValueInformation.json", out var json) && TryParseJson(json, out var info))
             {
+                namedValue.InformationJson = json;
                 namedValue.Name = GetString(info, "name") ?? folderName;
                 if (TryGetProperty(info, "properties", out var props))
                 {
@@ -279,6 +296,10 @@ public class ApimProjectImportService
                     namedValue.Value = GetString(props, "value") ?? "";
                     namedValue.Secret = GetBool(props, "secret", false);
                     namedValue.Tags = GetStringArray(props, "tags") ?? new List<string>();
+                    if (TryGetProperty(props, "keyVault", out var kv))
+                    {
+                        namedValue.KeyVaultSecretIdentifier = GetString(kv, "secretIdentifier");
+                    }
                 }
             }
 
@@ -294,6 +315,7 @@ public class ApimProjectImportService
 
             if (fragmentFiles.TryGetValue("policyFragmentInformation.json", out var json) && TryParseJson(json, out var info))
             {
+                fragment.InformationJson = json;
                 fragment.Name = GetString(info, "name") ?? folderName;
                 if (TryGetProperty(info, "properties", out var props))
                 {
@@ -318,6 +340,7 @@ public class ApimProjectImportService
 
             if (productFiles.TryGetValue("productInformation.json", out var json) && TryParseJson(json, out var info))
             {
+                product.InformationJson = json;
                 product.Name = GetString(info, "name") ?? folderName;
                 if (TryGetProperty(info, "properties", out var props))
                 {
@@ -326,12 +349,26 @@ public class ApimProjectImportService
                     product.SubscriptionRequired = GetBool(props, "subscriptionRequired", true);
                     product.ApprovalRequired = GetBool(props, "approvalRequired", false);
                     product.Published = string.Equals(GetString(props, "state"), "published", StringComparison.OrdinalIgnoreCase);
+                    if (TryGetProperty(props, "subscriptionsLimit", out var limit) && limit.ValueKind == JsonValueKind.Number)
+                    {
+                        product.SubscriptionsLimit = limit.GetInt32();
+                    }
                 }
             }
 
             if (productFiles.TryGetValue("apis.json", out var apisJson) && TryParseJson(apisJson, out var apisInfo))
             {
-                product.Apis = GetStringArray(apisInfo, "apis") ?? new List<string>();
+                product.Apis = ReadNameList(apisInfo, "apis");
+            }
+
+            if (productFiles.TryGetValue("groups.json", out var groupsJson) && TryParseJson(groupsJson, out var groupsInfo))
+            {
+                product.Groups = ReadNameList(groupsInfo, "groups");
+            }
+
+            if (productFiles.TryGetValue("policy.xml", out var productPolicy))
+            {
+                product.Policy = productPolicy;
             }
 
             project.Products.Add(product);
@@ -340,6 +377,18 @@ public class ApimProjectImportService
 
     private static void ParseTags(Dictionary<string, string> files, ApimProject project)
     {
+        // APIOps layout: tags/<name>/tagInformation.json
+        foreach (var (folderName, tagFiles) in GroupSection(files, "tags"))
+        {
+            var display = folderName;
+            if (tagFiles.TryGetValue("tagInformation.json", out var tagJson) && TryParseJson(tagJson, out var tagInfo) &&
+                TryGetProperty(tagInfo, "properties", out var tagProps))
+            {
+                display = GetString(tagProps, "displayName") ?? folderName;
+            }
+            if (!project.Tags.Contains(display, StringComparer.OrdinalIgnoreCase)) project.Tags.Add(display);
+        }
+
         var tagsEntry = files.FirstOrDefault(f =>
         {
             var segments = f.Key.Split('/');
@@ -396,11 +445,46 @@ public class ApimProjectImportService
         }
     }
 
+    private static void ParseVersionSets(Dictionary<string, string> files, ApimProject project)
+    {
+        foreach (var (folderName, vsFiles) in GroupSection(files, "versionsets"))
+        {
+            var vs = new VersionSet { Name = folderName, DisplayName = folderName };
+            if (vsFiles.TryGetValue("apiVersionSetInformation.json", out var json) && TryParseJson(json, out var info))
+            {
+                vs.InformationJson = json;
+                if (TryGetProperty(info, "properties", out var props))
+                {
+                    vs.DisplayName = GetString(props, "displayName") ?? folderName;
+                    vs.Description = GetString(props, "description");
+                    vs.VersioningScheme = GetString(props, "versioningScheme") ?? "Segment";
+                    vs.VersionHeaderName = GetString(props, "versionHeaderName");
+                    vs.VersionQueryName = GetString(props, "versionQueryName");
+                }
+            }
+            project.VersionSets.Add(vs);
+        }
+    }
+
+    /// <summary>apis.json / groups.json are either [{"name":"x"}] (APIOps) or {"apis":["x"]} (older studio output).</summary>
+    private static List<string> ReadNameList(JsonElement element, string legacyProperty)
+    {
+        if (element.ValueKind == JsonValueKind.Array)
+        {
+            return element.EnumerateArray()
+                .Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() : GetString(e, "name"))
+                .Where(n => !string.IsNullOrEmpty(n))
+                .Select(n => n!)
+                .ToList();
+        }
+        return GetStringArray(element, legacyProperty) ?? new List<string>();
+    }
+
     private static bool TryParseJson(string content, out JsonElement element)
     {
         try
         {
-            using var doc = JsonDocument.Parse(content);
+            using var doc = JsonDocument.Parse(content.TrimStart('\uFEFF'));
             element = doc.RootElement.Clone();
             return true;
         }

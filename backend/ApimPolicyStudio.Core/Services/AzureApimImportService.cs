@@ -38,12 +38,12 @@ public class AzureApimImportService
         return client.GetApiManagementServiceResource(id);
     }
 
-    public async Task<ApimInventory> GetInventoryAsync(string subscriptionId, string resourceGroup, string serviceName)
+    public async Task<ApimInventory> GetInventoryAsync(string subscriptionId, string resourceGroup, string serviceName, CancellationToken ct = default)
     {
         var service = GetService(subscriptionId, resourceGroup, serviceName);
         var inventory = new ApimInventory { ServiceName = serviceName };
 
-        await foreach (var api in service.GetApis().GetAllAsync())
+        await foreach (var api in service.GetApis().GetAllAsync(cancellationToken: ct))
         {
             inventory.Apis.Add(new ApimInventoryApi
             {
@@ -53,15 +53,15 @@ public class AzureApimImportService
             });
         }
 
-        await foreach (var _ in service.GetApiManagementProducts().GetAllAsync()) inventory.ProductCount++;
-        await foreach (var _ in service.GetApiManagementNamedValues().GetAllAsync()) inventory.NamedValueCount++;
-        await foreach (var _ in service.GetPolicyFragmentContracts().GetAllAsync()) inventory.PolicyFragmentCount++;
-        await foreach (var _ in service.GetApiManagementBackends().GetAllAsync()) inventory.BackendCount++;
+        await foreach (var _ in service.GetApiManagementProducts().GetAllAsync(cancellationToken: ct)) inventory.ProductCount++;
+        await foreach (var _ in service.GetApiManagementNamedValues().GetAllAsync(cancellationToken: ct)) inventory.NamedValueCount++;
+        await foreach (var _ in service.GetPolicyFragmentContracts().GetAllAsync(cancellationToken: ct)) inventory.PolicyFragmentCount++;
+        await foreach (var _ in service.GetApiManagementBackends().GetAllAsync(cancellationToken: ct)) inventory.BackendCount++;
 
         return inventory;
     }
 
-    public async Task<ApimProject> ImportAsync(string subscriptionId, string resourceGroup, string serviceName, List<string>? apiNames)
+    public async Task<ApimProject> ImportAsync(string subscriptionId, string resourceGroup, string serviceName, List<string>? apiNames, CancellationToken ct = default)
     {
         var service = GetService(subscriptionId, resourceGroup, serviceName);
         var project = new ApimProject
@@ -70,9 +70,9 @@ public class AzureApimImportService
             Description = $"Imported from Azure APIM instance '{serviceName}' ({resourceGroup})."
         };
 
-        project.GlobalPolicy = await TryGetServicePolicyAsync(service);
+        project.GlobalPolicy = await TryGetServicePolicyAsync(service, ct);
 
-        await foreach (var api in service.GetApis().GetAllAsync())
+        await foreach (var api in service.GetApis().GetAllAsync(cancellationToken: ct))
         {
             if (apiNames is { Count: > 0 } && !apiNames.Contains(api.Data.Name, StringComparer.OrdinalIgnoreCase))
             {
@@ -88,6 +88,7 @@ public class AzureApimImportService
                 ServiceUrl = api.Data.ServiceUri?.ToString(),
                 ApiVersion = api.Data.ApiVersion,
                 ApiVersionSetId = api.Data.ApiVersionSetId?.ToString(),
+                SubscriptionKeyQueryParameterName = api.Data.SubscriptionKeyParameterNames?.Query,
                 ApiRevision = api.Data.ApiRevision ?? "1",
                 IsCurrent = api.Data.IsCurrent ?? true,
                 SubscriptionRequired = api.Data.IsSubscriptionRequired ?? true,
@@ -96,9 +97,9 @@ public class AzureApimImportService
                             ?? new List<string> { "https" }
             };
 
-            definition.Policy = await TryGetApiPolicyAsync(api);
+            definition.Policy = await TryGetApiPolicyAsync(api, ct);
 
-            await foreach (var operation in api.GetApiOperations().GetAllAsync())
+            await foreach (var operation in api.GetApiOperations().GetAllAsync(cancellationToken: ct))
             {
                 var op = new Models.Operation
                 {
@@ -109,16 +110,15 @@ public class AzureApimImportService
                     Description = operation.Data.Description
                 };
 
-                op.Policy = await TryGetOperationPolicyAsync(operation);
+                op.Policy = await TryGetOperationPolicyAsync(operation, ct);
                 definition.Operations.Add(op);
             }
 
             project.Apis.Add(definition);
         }
 
-        var importedApiNames = project.Apis.Select(a => a.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        await foreach (var backend in service.GetApiManagementBackends().GetAllAsync())
+        
+        await foreach (var backend in service.GetApiManagementBackends().GetAllAsync(cancellationToken: ct))
         {
             project.Backends.Add(new Backend
             {
@@ -129,31 +129,56 @@ public class AzureApimImportService
             });
         }
 
-        await foreach (var namedValue in service.GetApiManagementNamedValues().GetAllAsync())
+        await foreach (var namedValue in service.GetApiManagementNamedValues().GetAllAsync(cancellationToken: ct))
         {
             project.NamedValues.Add(new NamedValue
             {
                 Name = namedValue.Data.Name,
                 DisplayName = namedValue.Data.DisplayName ?? namedValue.Data.Name,
                 // Secret values are not returned by the management API
-                Value = namedValue.Data.Value ?? (namedValue.Data.IsSecret == true ? "<secret — set after deploy>" : string.Empty),
+                Value = namedValue.Data.IsSecret == true ? string.Empty : namedValue.Data.Value ?? string.Empty,
+                KeyVaultSecretIdentifier = namedValue.Data.KeyVaultDetails?.SecretIdentifier,
                 Secret = namedValue.Data.IsSecret ?? false,
                 Tags = namedValue.Data.Tags?.ToList() ?? new List<string>()
             });
         }
 
-        await foreach (var fragment in service.GetPolicyFragmentContracts().GetAllAsync())
+        await foreach (var fragment in service.GetPolicyFragmentContracts().GetAllAsync(cancellationToken: ct))
         {
             project.PolicyFragments.Add(new PolicyFragmentDefinition
             {
                 Name = fragment.Data.Name,
                 Description = fragment.Data.Description ?? string.Empty,
-                PolicyContent = fragment.Data.Value ?? string.Empty
+                PolicyContent = await TryGetFragmentRawAsync(fragment, ct) ?? fragment.Data.Value ?? string.Empty
             });
         }
 
-        await foreach (var product in service.GetApiManagementProducts().GetAllAsync())
+        await foreach (var product in service.GetApiManagementProducts().GetAllAsync(cancellationToken: ct))
         {
+            var productApis = new List<string>();
+            try
+            {
+                await foreach (var pa in product.GetProductApisAsync(cancellationToken: ct))
+                {
+                    productApis.Add(pa.Name);
+                }
+            }
+            catch (RequestFailedException)
+            {
+                // Reader role may not cover product/API links — leave the list empty
+            }
+
+            string? productPolicy = null;
+            try
+            {
+                var pp = await product.GetApiManagementProductPolicies().GetAsync(PolicyName.Policy, PolicyExportFormat.RawXml, ct);
+                productPolicy = pp.Value.Data.Value;
+            }
+            catch (RequestFailedException)
+            {
+                // No product policy
+            }
+
             project.Products.Add(new Product
             {
                 Name = product.Data.Name,
@@ -162,18 +187,46 @@ public class AzureApimImportService
                 SubscriptionRequired = product.Data.IsSubscriptionRequired ?? true,
                 ApprovalRequired = product.Data.IsApprovalRequired ?? false,
                 Published = product.Data.State == ApiManagementProductState.Published,
-                Apis = importedApiNames.ToList()
+                SubscriptionsLimit = product.Data.SubscriptionsLimit,
+                Apis = productApis,
+                Policy = productPolicy
+            });
+        }
+
+        await foreach (var vs in service.GetApiVersionSets().GetAllAsync(cancellationToken: ct))
+        {
+            project.VersionSets.Add(new VersionSet
+            {
+                Name = vs.Data.Name,
+                DisplayName = vs.Data.DisplayName ?? vs.Data.Name,
+                Description = vs.Data.Description,
+                VersioningScheme = vs.Data.VersioningScheme?.ToString() ?? "Segment",
+                VersionHeaderName = vs.Data.VersionHeaderName,
+                VersionQueryName = vs.Data.VersionQueryName
             });
         }
 
         return project;
     }
 
-    private static async Task<string?> TryGetServicePolicyAsync(ApiManagementServiceResource service)
+    private static async Task<string?> TryGetFragmentRawAsync(PolicyFragmentContractResource fragment, CancellationToken ct)
     {
         try
         {
-            var policy = await service.GetApiManagementPolicies().GetAsync(PolicyName.Policy, PolicyExportFormat.Xml);
+            var full = await fragment.GetAsync(PolicyFragmentContentFormat.Rawxml, ct);
+            return full.Value.Data.Value;
+        }
+        catch (RequestFailedException)
+        {
+            return null;
+        }
+    }
+
+    private static async Task<string?> TryGetServicePolicyAsync(ApiManagementServiceResource service, CancellationToken ct)
+    {
+        try
+        {
+            var policy = await service.GetApiManagementPolicies().GetAsync(PolicyName.Policy, PolicyExportFormat.RawXml, ct);
             return policy.Value.Data.Value;
         }
         catch (RequestFailedException)
@@ -182,11 +235,11 @@ public class AzureApimImportService
         }
     }
 
-    private static async Task<string?> TryGetApiPolicyAsync(ApiResource api)
+    private static async Task<string?> TryGetApiPolicyAsync(ApiResource api, CancellationToken ct)
     {
         try
         {
-            var policy = await api.GetApiPolicies().GetAsync(PolicyName.Policy, PolicyExportFormat.Xml);
+            var policy = await api.GetApiPolicies().GetAsync(PolicyName.Policy, PolicyExportFormat.RawXml, ct);
             return policy.Value.Data.Value;
         }
         catch (RequestFailedException)
@@ -195,11 +248,11 @@ public class AzureApimImportService
         }
     }
 
-    private static async Task<string?> TryGetOperationPolicyAsync(ApiOperationResource operation)
+    private static async Task<string?> TryGetOperationPolicyAsync(ApiOperationResource operation, CancellationToken ct)
     {
         try
         {
-            var policy = await operation.GetApiOperationPolicies().GetAsync(PolicyName.Policy, PolicyExportFormat.Xml);
+            var policy = await operation.GetApiOperationPolicies().GetAsync(PolicyName.Policy, PolicyExportFormat.RawXml, ct);
             return policy.Value.Data.Value;
         }
         catch (RequestFailedException)

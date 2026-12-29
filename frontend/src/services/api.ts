@@ -1,5 +1,6 @@
 import axios from 'axios'
-import type { PolicyTemplate, PolicyFragment, ValidationResult, ArmTemplate } from '@/types/policy'
+import { jobPost, startJob, type Job } from '@/services/jobs'
+import type { PolicyTemplate, PolicyFragment, ValidationResult } from '@/types/policy'
 
 const api = axios.create({
   baseURL: '/api',
@@ -144,45 +145,15 @@ export interface ApimInventory {
   backendCount: number
 }
 
+/** Imports carry on when the page is left, so these return the job; jobResult gives the project. */
 export const importService = {
-  async importZip(file: File): Promise<any> {
+  importZip(file: File): Promise<Job> {
     const form = new FormData()
     form.append('file', file)
-    const { data } = await api.post('/project/import/zip', form, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    })
-    return data
+    return startJob(api, '/project/import/zip', form, { headers: { 'Content-Type': 'multipart/form-data' } })
   },
-
-  async importFolder(path: string): Promise<any> {
-    const { data } = await api.post('/project/import/folder', { path })
-    return data
-  },
-
-  async importGitHub(request: { repoUrl: string; branch?: string; path?: string; pat?: string }): Promise<any> {
-    const { data } = await api.post('/project/import/github', request)
-    return data
-  },
-
-  async azureInventory(request: AzureApimRequest): Promise<ApimInventory> {
-    const { data } = await api.post<ApimInventory>('/azure/apim/inventory', request)
-    return data
-  },
-
-  async azureImport(request: AzureApimRequest): Promise<any> {
-    const { data } = await api.post('/azure/apim/import', request)
-    return data
-  }
-}
-
-export const exportService = {
-  async exportToArm(xml: string, scope: string): Promise<ArmTemplate> {
-    const { data } = await api.post<ArmTemplate>('/export/arm', { xml, scope })
-    return data
-  },
-
-  async exportToBicep(xml: string, scope: string): Promise<string> {
-    const { data } = await api.post<{ bicep: string }>('/export/bicep', { xml, scope })
-    return data.bicep
-  }
+  importFolder: (path: string): Promise<Job> => startJob(api, '/project/import/folder', { path }),
+  importGitHub: (request: { repoUrl: string; branch?: string; path?: string; pat?: string }): Promise<Job> => startJob(api, '/project/import/github', request),
+  azureImport: (request: AzureApimRequest): Promise<Job> => startJob(api, '/azure/apim/import', request),
+  azureInventory: (request: AzureApimRequest): Promise<ApimInventory> => jobPost<ApimInventory>(api, '/azure/apim/inventory', request)
 }

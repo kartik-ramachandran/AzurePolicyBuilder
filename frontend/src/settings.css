@@ -1,0 +1,113 @@
+/* Shared by the Settings page and its AI assistant tab (scoped in both). */
+/* ---------- tabs ---------- */
+.segmented { @apply inline-flex gap-1 self-start rounded-2xl border border-blue-100 bg-white/80 p-1.5 shadow-sm backdrop-blur lg:self-auto; }
+.segmented-item { @apply inline-flex items-center gap-2.5 rounded-xl px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-blue-50 hover:text-blue-700; }
+.segmented-item--active { @apply bg-blue-600 text-white shadow-md shadow-blue-600/20 hover:bg-blue-600 hover:text-white; }
+.segmented-badge { @apply rounded-full px-2 py-0.5 text-[10px] font-extrabold; }
+.segmented-badge--count { @apply bg-slate-100 text-slate-600; }
+.segmented-badge--live { @apply bg-emerald-100 text-emerald-700; }
+.segmented-item--active .segmented-badge { @apply bg-white/20 text-white; }
+
+/* ---------- shared ---------- */
+.section-eyebrow { @apply text-[11px] font-extrabold uppercase tracking-[0.2em] text-slate-400; }
+.field { @apply flex flex-col gap-2; }
+.field-label { @apply flex items-center gap-1.5 text-[13px] font-bold text-slate-700; }
+.btn-sm { @apply min-h-8 px-3 py-1 text-xs; }
+.btn-ghost-danger { @apply border border-transparent text-rose-600 hover:border-rose-200 hover:bg-rose-50; }
+.icon-btn { @apply grid h-10 w-10 place-items-center rounded-xl border border-blue-100 bg-white text-slate-500 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50; }
+.checkbox { @apply h-4 w-4 flex-none cursor-pointer rounded border-slate-300 text-blue-600 accent-blue-600; }
+.code-inline { @apply rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[12px] text-slate-800; }
+.hint { @apply flex items-center gap-2 text-sm text-slate-500; }
+.hint--warn { @apply font-semibold text-amber-700; }
+.count-pill { @apply rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-extrabold text-blue-700; }
+.terminal { @apply overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-950 p-4 font-mono text-[12px] leading-6 text-slate-200; }
+
+.banner { @apply flex items-center gap-3 rounded-2xl border px-5 py-3.5 text-sm font-semibold shadow-sm; }
+.banner--ok { @apply border-emerald-200 bg-emerald-50 text-emerald-800; }
+.banner--err { @apply border-rose-200 bg-rose-50 text-rose-700; }
+.fade-enter-active, .fade-leave-active { transition: opacity 160ms ease, transform 160ms ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(-4px); }
+
+.empty { @apply flex flex-col items-center gap-4 py-16 text-center; }
+.empty--inline { @apply flex-row justify-center gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-10; }
+.empty__icon { @apply grid h-16 w-16 place-items-center rounded-2xl bg-blue-50 text-blue-500; }
+
+/* ---------- stats ---------- */
+.stat { @apply min-w-0 rounded-2xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 px-5 py-4; }
+.stat-label { @apply flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400; }
+.stat-value { @apply mt-2 text-xl font-extrabold leading-tight text-slate-900; }
+.stat-sub { @apply mt-1 text-xs text-slate-500; }
+.status-dot { @apply h-2.5 w-2.5 flex-none rounded-full bg-slate-300; }
+.status-dot--on { @apply bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,.15)]; }
+.status-dot--idle { @apply bg-amber-400; }
+
+/* ---------- repo list ---------- */
+.repo-tile { @apply flex w-full items-start gap-3.5 rounded-2xl border border-blue-100/80 bg-white/90 p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md; }
+.repo-tile--active { @apply border-blue-500 shadow-md ring-4 ring-blue-100; }
+.repo-tile__icon { @apply grid h-10 w-10 flex-none place-items-center rounded-xl bg-blue-50 text-blue-600; }
+.repo-tile--active .repo-tile__icon { @apply bg-blue-600 text-white; }
+.repo-add { @apply flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-200 px-4 py-5 text-sm font-bold text-blue-700 transition hover:border-blue-400 hover:bg-blue-50/60; }
+.chip { @apply inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-600; }
+.chip--ok { @apply bg-emerald-50 font-sans text-emerald-700; }
+.chip--warn { @apply bg-amber-50 font-sans text-amber-700; }
+
+/* ---------- action bar ---------- */
+.action-bar { @apply mt-6 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-slate-100 pt-6; }
+.action-group { @apply flex flex-wrap items-center gap-3; }
+.action-group + .action-group { @apply border-slate-200 sm:border-l sm:pl-8; }
+.action-group__label { @apply mr-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-slate-400; }
+
+/* ---------- branch ---------- */
+.sub-panel { @apply rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5; }
+
+/* ---------- editor ---------- */
+.form-section { @apply rounded-2xl border border-slate-200/80 bg-slate-50/40 p-5 sm:p-6; }
+.form-legend { @apply px-2 text-[11px] font-extrabold uppercase tracking-[0.2em] text-blue-600; }
+.token-saved { @apply flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800; }
+.token-saved--removing { @apply border-rose-200 bg-rose-50 text-rose-700; }
+
+/* ---------- toggle ---------- */
+.toggle { @apply inline-flex cursor-pointer items-center gap-3; }
+.toggle__track { @apply relative h-6 w-11 flex-none rounded-full bg-slate-200 transition; }
+.toggle__track::after { content: ""; @apply absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition; }
+.peer:checked + .toggle__track { @apply bg-blue-600; }
+.peer:checked + .toggle__track::after { @apply translate-x-5; }
+.peer:focus-visible + .toggle__track { @apply ring-4 ring-blue-100; }
+
+/* ---------- files + diff ---------- */
+.file-list { @apply overflow-hidden rounded-2xl border border-slate-200 bg-white; }
+.file-list__head { @apply border-b border-slate-100 bg-slate-50/80 px-4 py-3 text-xs font-bold text-slate-600; }
+.file-row { @apply flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-blue-50/70; }
+.file-row--active { @apply bg-blue-50 ring-1 ring-inset ring-blue-200; }
+.status-tag { @apply grid h-6 w-6 flex-none place-items-center rounded-md font-mono text-[11px] font-extrabold; }
+.status-tag--mod { @apply bg-amber-100 text-amber-800; }
+.status-tag--add { @apply bg-emerald-100 text-emerald-700; }
+.status-tag--del { @apply bg-rose-100 text-rose-700; }
+.status-tag--ren { @apply bg-violet-100 text-violet-700; }
+.diff-panel { @apply flex min-h-[18rem] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950; }
+.diff-panel__head { @apply flex items-center gap-2 border-b border-white/10 px-4 py-3 text-xs text-slate-400; }
+.diff-panel__body { @apply max-h-[24rem] flex-1 overflow-auto p-4 font-mono text-[12px] leading-6 text-slate-300; }
+.diff-add { @apply -mx-4 bg-emerald-500/10 px-4 text-emerald-300; }
+.diff-del { @apply -mx-4 bg-rose-500/10 px-4 text-rose-300; }
+
+/* ---------- docker ---------- */
+.step-head { @apply flex items-start gap-4; }
+.step-num { @apply grid h-9 w-9 flex-none place-items-center rounded-xl bg-blue-600 text-sm font-extrabold text-white shadow-md shadow-blue-600/20; }
+.kv { @apply grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5 text-sm; }
+.kv dt { @apply text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-400; }
+.kv dd { @apply truncate font-semibold text-slate-800; }
+.option-row { @apply flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm transition hover:border-blue-200 hover:bg-blue-50/40; }
+.option-row--disabled { @apply cursor-not-allowed opacity-50 hover:border-slate-200 hover:bg-white; }
+.option-row--danger { @apply border-rose-200 bg-rose-50/60 hover:border-rose-300 hover:bg-rose-50; }
+.note { @apply flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/50 px-5 py-4 text-sm leading-relaxed text-slate-600; }
+.job-pill { @apply rounded-full px-2.5 py-1 text-[11px] font-extrabold capitalize; }
+.job-pill--running { @apply bg-blue-100 text-blue-700; }
+.job-pill--succeeded { @apply bg-emerald-100 text-emerald-700; }
+.job-pill--failed { @apply bg-rose-100 text-rose-700; }
+
+/* Three tabs have to fit across a phone. */
+@media (max-width: 639px) {
+  .segmented { display: flex; width: 100%; }
+  .segmented-item { flex: 1 1 auto; justify-content: center; padding: 10px 8px !important; font-size: 13px; line-height: 1.2; }
+  .segmented-item > svg { display: none; }
+}

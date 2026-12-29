@@ -11,7 +11,7 @@ Successfully integrated **all webapp features** into the Vue 3 APIM Policy Studi
 2. `frontend/src/views/ApiDocumentation.vue` - API docs viewer (350+ lines)
 3. `frontend/src/views/ApiTester.vue` - HTTP client (500+ lines)
 4. `frontend/src/components/AIAssistant.vue` - AI assistant UI (300+ lines)
-5. `frontend/src/services/ai-assistant.ts` - OpenAI integration (200+ lines)
+5. `frontend/src/services/ai-assistant.ts` - AI assistant client
 6. `INTEGRATION_GUIDE.md` - Complete workflow guide
 7. `INTEGRATION_COMPLETE.md` - Technical conversion summary
 8. `FEATURES.md` - Comprehensive feature list
@@ -25,7 +25,7 @@ Successfully integrated **all webapp features** into the Vue 3 APIM Policy Studi
 
 ## Application Structure
 
-### 7 Main Views
+### 8 Main Views
 1. **Project Builder** (`/`) - Import OpenAPI specs or compose manually, then generate APIM projects
 2. **Template Library** (`/templates`) - 16 policy templates
 3. **Policy Editor** (`/editor`) - Main APIM policy development
@@ -33,6 +33,7 @@ Successfully integrated **all webapp features** into the Vue 3 APIM Policy Studi
 5. **API Builder** (`/api-builder`) - OpenAPI endpoint compiler ✨ NEW
 6. **API Documentation** (`/api-docs`) - Interactive docs ✨ NEW
 7. **API Tester** (`/api-tester`) - Postman-like client ✨ NEW
+8. **Jobs** (`/jobs`) - Background work and activity log ✨ NEW
 
 ### Global Component
 - **AI Assistant** - Floating panel on all pages ✨ NEW
@@ -100,6 +101,7 @@ Open your browser to: **http://localhost:5173**
 - ✅ Try a GET request to: `https://jsonplaceholder.typicode.com/users/1`
 - ✅ Check the response
 - ✅ View it in history
+- ✅ Save it to a collection, press **Run all**, then open **Results**
 - ✅ Try POST with JSON body to: `https://jsonplaceholder.typicode.com/posts`
   ```json
   {
@@ -109,10 +111,16 @@ Open your browser to: **http://localhost:5173**
   }
   ```
 
-#### Test AI Assistant (Optional - Requires OpenAI API Key)
+#### Test Jobs
+- ✅ In API Tester, send a GET to `https://httpbin.org/delay/8`, then open another page
+- ✅ Wait for the notice and press **Open**
+- ✅ Open **Jobs** in the sidebar and find the request in the log
+
+#### Test AI Assistant (Optional - needs an API key, or Ollama running locally)
 - ✅ Click AI Assistant icon (bottom-right floating button)
-- ✅ Click settings gear icon
-- ✅ Enter OpenAI API key (if you have one)
+- ✅ Click "Set up in Settings"
+- ✅ Pick a provider, add its API key (Ollama needs none), choose a model and save
+- ✅ Open the assistant again
 - ✅ Select "Generate Policy"
 - ✅ Enter description: "Rate limit 100 calls per minute by subscription key"
 - ✅ Click "Generate Policy"

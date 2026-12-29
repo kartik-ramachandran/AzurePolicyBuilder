@@ -1,0 +1,17 @@
+.git
+.vs
+.vscode
+.idea
+**/node_modules
+**/dist
+**/bin
+**/obj
+**/publish
+**/TestResults
+**/*.user
+**/.env
+**/.env.*
+**/appsettings.*.local.json
+docs
+*.md
+start.ps1

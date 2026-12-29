@@ -1,9 +1,10 @@
 <template>
   <div class="fragment-manager">
-    <div class="mb-6 flex justify-between items-center">
+    <div class="page-hero">
       <div>
-        <h1 class="text-3xl font-bold text-gray-900 mb-2">Policy Fragment Manager</h1>
-        <p class="text-gray-600">Create and manage reusable policy fragments</p>
+        <div class="page-kicker">Reusable parts</div>
+        <h1 class="page-title">Policy Fragment Manager</h1>
+        <p class="page-says">Create and manage reusable policy fragments</p>
       </div>
       <button @click="createNew" class="btn btn-primary">
         <svg class="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

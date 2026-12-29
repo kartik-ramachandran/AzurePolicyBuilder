@@ -38,7 +38,7 @@
 
     <!-- Fragments -->
     <div v-else-if="activeTab === 'fragments'">
-      <div v-if="fragments.length === 0" class="card text-center py-12 text-gray-500">No fragments yet.</div>
+      <div v-if="fragments.length === 0" class="card text-center py-12 text-gray-500"><PorterMark class="porter-quiet mx-auto mb-4" />No fragments yet.</div>
       <div v-else class="grid grid-cols-1 gap-4">
         <div v-for="fragment in fragments" :key="fragment.id" class="card hover:shadow-md transition-shadow">
           <div class="flex justify-between items-start">
@@ -65,7 +65,7 @@
 
     <!-- Products -->
     <div v-else-if="activeTab === 'products'">
-      <div v-if="products.length === 0" class="card text-center py-12 text-gray-500">No reusable products yet.</div>
+      <div v-if="products.length === 0" class="card text-center py-12 text-gray-500"><PorterMark class="porter-quiet mx-auto mb-4" />No reusable products yet.</div>
       <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div v-for="product in products" :key="product.name" class="card hover:shadow-md transition-shadow">
           <div class="flex justify-between items-start">
@@ -96,7 +96,7 @@
 
     <!-- Named Values -->
     <div v-else>
-      <div v-if="namedValues.length === 0" class="card text-center py-12 text-gray-500">No reusable named values yet.</div>
+      <div v-if="namedValues.length === 0" class="card text-center py-12 text-gray-500"><PorterMark class="porter-quiet mx-auto mb-4" />No reusable named values yet.</div>
       <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div v-for="namedValue in namedValues" :key="namedValue.name" class="card hover:shadow-md transition-shadow">
           <div class="flex justify-between items-start">
@@ -187,6 +187,7 @@
 </template>
 
 <script setup lang="ts">
+import PorterMark from '@/components/PorterMark.vue'
 import { ref, computed, onMounted } from 'vue'
 import { usePolicyStore } from '@/stores/policy'
 import { libraryService, type LibraryProduct, type LibraryNamedValue } from '@/services/api'
@@ -363,7 +364,7 @@ async function removeNamedValue(namedValue: LibraryNamedValue) {
   width: min(100%, 1280px);
   margin: 0 auto;
   padding: 42px 36px 64px;
-  color: #0f172a;
+  color: rgb(var(--n-900));
 }
 
 .library-hero {
@@ -376,7 +377,7 @@ async function removeNamedValue(namedValue: LibraryNamedValue) {
 
 .library-eyebrow {
   margin: 0 0 8px;
-  color: #2563eb;
+  color: rgb(var(--g-600));
   font-size: 11px;
   font-weight: 800;
   letter-spacing: .18em;
@@ -385,7 +386,7 @@ async function removeNamedValue(namedValue: LibraryNamedValue) {
 
 .library-title {
   margin: 0;
-  color: #07152f;
+  color: rgb(var(--n-900));
   font-size: clamp(30px, 3vw, 42px);
   font-weight: 750;
   letter-spacing: -.045em;
@@ -395,7 +396,7 @@ async function removeNamedValue(namedValue: LibraryNamedValue) {
 .library-subtitle {
   max-width: 650px;
   margin: 11px 0 0;
-  color: #64748b;
+  color: rgb(var(--n-600));
   font-size: 15px;
   line-height: 1.65;
 }
@@ -409,9 +410,9 @@ async function removeNamedValue(namedValue: LibraryNamedValue) {
   border: 0;
   border-radius: 14px;
   padding: 0 19px;
-  color: white;
-  background: linear-gradient(135deg, #ff9a3d 0%, #ff681e 100%);
-  box-shadow: 0 12px 28px rgba(255, 105, 30, .22);
+  color: #fff;
+  background: linear-gradient(135deg, rgb(var(--o-400)) 0%, rgb(210 255 79) 100%);
+  box-shadow: 0 12px 28px rgb(210 255 79 / 0.22);
   font-size: 14px;
   font-weight: 750;
   transition: transform .18s ease, box-shadow .18s ease;
@@ -419,7 +420,7 @@ async function removeNamedValue(namedValue: LibraryNamedValue) {
 
 .library-create:hover {
   transform: translateY(-1px);
-  box-shadow: 0 15px 32px rgba(255, 105, 30, .29);
+  box-shadow: 0 15px 32px rgb(210 255 79 / 0.29);
 }
 
 .library-tabs {
@@ -427,10 +428,10 @@ async function removeNamedValue(namedValue: LibraryNamedValue) {
   gap: 5px;
   margin-bottom: 26px;
   padding: 5px;
-  border: 1px solid #dce8f7;
+  border: 1px solid rgb(var(--n-100));
   border-radius: 16px;
-  background: rgba(255, 255, 255, .82);
-  box-shadow: 0 10px 28px rgba(30, 64, 175, .07);
+  background: rgb(var(--card) / 0.82);
+  box-shadow: 0 10px 28px rgb(var(--shade) / 0.07);
   backdrop-filter: blur(14px);
 }
 
@@ -442,7 +443,7 @@ async function removeNamedValue(namedValue: LibraryNamedValue) {
   border: 0;
   border-radius: 11px;
   padding: 0 15px;
-  color: #64748b;
+  color: rgb(var(--n-600));
   background: transparent;
   font-size: 13px;
   font-weight: 700;
@@ -450,19 +451,19 @@ async function removeNamedValue(namedValue: LibraryNamedValue) {
 }
 
 .library-tab:hover {
-  color: #1559d6;
-  background: #f1f6ff;
+  color: rgb(var(--g-600));
+  background: rgb(var(--n-50));
 }
 
 .library-tab--active {
-  color: white;
-  background: linear-gradient(135deg, #2f7df4, #1559d6);
-  box-shadow: 0 8px 18px rgba(37, 99, 235, .22);
+  color: #fff;
+  background: linear-gradient(135deg, rgb(36 117 79), rgb(27 90 65));
+  box-shadow: 0 8px 18px rgb(var(--shade) / 0.22);
 }
 
 .library-tab--active:hover {
-  color: white;
-  background: linear-gradient(135deg, #2f7df4, #1559d6);
+  color: #fff;
+  background: linear-gradient(135deg, rgb(36 117 79), rgb(27 90 65));
 }
 
 .library-tab-count {
@@ -473,20 +474,20 @@ async function removeNamedValue(namedValue: LibraryNamedValue) {
   border-radius: 999px;
   padding: 0 6px;
   color: currentColor;
-  background: rgba(148, 163, 184, .14);
+  background: rgb(var(--n-400) / 0.14);
   font-size: 11px;
   font-weight: 800;
 }
 
 .library-tab--active .library-tab-count {
-  background: rgba(255, 255, 255, .18);
+  background: rgb(var(--card) / 0.18);
 }
 
 .library-page .card {
-  border: 1px solid #dbe8f7;
+  border: 1px solid rgb(var(--n-100));
   border-radius: 18px;
-  background: rgba(255, 255, 255, .88);
-  box-shadow: 0 10px 30px rgba(15, 50, 100, .06);
+  background: rgb(var(--card) / 0.88);
+  box-shadow: 0 10px 30px rgb(var(--shade) / 0.06);
   backdrop-filter: blur(12px);
 }
 

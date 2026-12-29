@@ -90,12 +90,17 @@ A comprehensive Azure API Management development platform that combines policy m
 
 #### API Tester (`/api-tester`)
 - Full HTTP client (Postman alternative)
-- Support for all HTTP methods (GET/POST/PUT/PATCH/DELETE/OPTIONS)
+- Support for all HTTP methods (GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS)
 - Header management
 - Body types: JSON, XML, Text, Form Data
 - Authentication: Bearer Token, API Key, Basic Auth
 - Collections for organizing requests
 - Request history (last 50 saved)
+- Checks per request (status, text in the body, slowest allowed time) and a timeout
+- Run a whole collection and see what passed and failed
+- **Results**: the last 1,000 results with their responses, success rate, slowest and most-failing endpoints
+- **Load test**: up to 200 users for up to 10 minutes, with requests a second, median, p95 and p99
+- Requests are sent by the studio's server, so browser CORS rules don't block them
 - Response viewer with formatting
 - Status code color coding
 - Response timing and size metrics
@@ -125,16 +130,33 @@ A comprehensive Azure API Management development platform that combines policy m
   - Best practices
 
 - **Configurable**:
-  - OpenAI API key
-  - Model selection (GPT-4, GPT-4 Turbo, GPT-3.5 Turbo)
-  - Custom base URL (for Azure OpenAI)
-  - Local storage for configuration
+  - Set up under Settings → AI assistant
+  - Claude, OpenAI (or any compatible service), Azure OpenAI, or Ollama on your own machine
+  - Models listed from the provider, with a connection test
+  - Keys encrypted by the studio's server, never kept in the browser
 
 **Use Cases:**
 - Accelerate policy development
 - Learn APIM policy patterns
 - Get AI-powered code reviews
 - Generate complex policies quickly
+
+### 4️⃣ Jobs and Activity Log
+
+#### Jobs (`/jobs`)
+- Slow work runs on the studio's server: imports, Azure inventory and drift, repo preview and write, Git actions, Docker, API Tester sends, collection runs and load tests, and Porter's answers
+- Leave the page, reload or close the browser: the work carries on, and its page picks it up when you return
+- A small notice appears when something finishes while you are elsewhere
+- One log of everything done in the studio: who, what, when, how long it took and how it ended
+- Search, filter by running, background or failed, and download as CSV
+- Titles never contain passwords, keys or secret values; kept results are encrypted
+- Entries can't be edited or deleted in the app
+
+**Good to know:**
+- "Who" is the account running the studio, because the app has no sign-in
+- Closing the studio itself ends running jobs; they are then marked "Cut off"
+- Writing files, pulling, switching branch and committing can't be stopped half way
+- Edits that only live in the browser (Project Builder drafts, API Tester collections) aren't logged
 
 ## 🔧 Technical Implementation
 
@@ -191,7 +213,7 @@ APIMPolicyBuilder/
 │   │   │
 │   │   ├── services/                   # API clients
 │   │   │   ├── api.ts                 # Backend API
-│   │   │   └── ai-assistant.ts        # OpenAI ✨ NEW
+│   │   │   └── ai-assistant.ts        # AI assistant client
 │   │   │
 │   │   ├── stores/                     # State management
 │   │   │   └── policy.ts              # Pinia store
@@ -310,14 +332,13 @@ BACKEND:
 ### Immediate
 1. ✅ Test all features locally
 2. ✅ Verify API endpoints
-3. ✅ Test AI Assistant with OpenAI key
+3. ✅ Test AI Assistant with any provider
 4. ✅ Try complete workflows
 
 ### Short Term
 1. Add authentication (Azure AD B2C)
-2. Implement "Save to Collection" in API Tester
-3. Add policy template favoriting
-4. Export API Tester collections to Postman format
+2. Add policy template favoriting
+3. Export API Tester collections to Postman format
 
 ### Long Term
 1. Direct APIM deployment integration

@@ -31,10 +31,12 @@ Converted from `valdoc.js` to provide:
 
 ### 3. API Tester (`/api-tester`)
 Postman-like interface converted from `script.js`:
-- **HTTP Methods**: Support for GET, POST, PUT, PATCH, DELETE, OPTIONS
+- **HTTP Methods**: Support for GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
 - **Request Builder**: Headers, body (JSON/XML/Form), authentication
 - **Authentication**: Bearer tokens, API keys, Basic auth
-- **Collections**: Organize requests into collections
+- **Collections**: Organize requests into collections and run them all, with pass/fail checks
+- **Results**: Success rate, slowest and most-failing endpoints, and past responses
+- **Load test**: Many users at once, with percentiles and requests a second
 - **History**: Recent requests auto-saved
 - **Response Viewer**: Formatted body, headers, status, timing
 
@@ -45,9 +47,16 @@ Integrated from `ai-service.js` throughout the app:
 - **Policy Generation**: Describe requirements, get valid APIM policy XML
 - **Policy Explanation**: Paste policy XML, get plain English explanation
 - **Policy Improvement**: Suggest optimizations and best practices
-- **Configurable**: Use OpenAI or Azure OpenAI endpoints
+- **Configurable**: Use Claude, OpenAI, Azure OpenAI or Ollama (Settings → AI assistant)
 
 **Use Case**: Accelerate policy development with AI-powered code generation and recommendations.
+
+### 5. Jobs (`/jobs`)
+Slow actions run on the server and are logged with everything else people do:
+- **Background work**: Leave the page and come back; it is still running or its result is waiting
+- **Activity log**: Who did what, when and how it ended, with search and CSV download
+
+**Use Case**: Start an import or a drift comparison, carry on elsewhere, and see later who did what.
 
 ## Complete Workflow Examples
 
@@ -100,7 +109,7 @@ frontend/
 │   │   └── AIAssistant.vue          # AI chat interface ✨ NEW
 │   ├── services/
 │   │   ├── api.ts                   # Backend API client
-│   │   └── ai-assistant.ts          # OpenAI integration ✨ NEW
+│   │   └── ai-assistant.ts          # AI assistant client
 │   └── router/
 │       └── index.ts                 # All routes configured
 
@@ -117,7 +126,7 @@ backend/
 
 ## Navigation
 
-The app now has 7 main sections accessible from the navigation:
+The app now has 8 main sections accessible from the navigation:
 
 1. **Project Builder** (`/`) - Import OpenAPI specs or compose manually (APIs, backends, named values, products, fragments), then generate APIM projects
 2. **Templates** (`/templates`) - Browse and use policy templates
@@ -126,6 +135,7 @@ The app now has 7 main sections accessible from the navigation:
 5. **API Builder** (`/api-builder`) - OpenAPI spec compiler
 6. **API Docs** (`/api-docs`) - Documentation viewer
 7. **API Tester** (`/api-tester`) - HTTP client
+8. **Jobs** (`/jobs`) - Background work and activity log
 
 The **AI Assistant** floats in the bottom-right corner and is available on all pages.
 
@@ -144,10 +154,10 @@ The **AI Assistant** floats in the bottom-right corner and is available on all p
    ```
 
 3. **Configure AI Assistant** (Optional):
-   - Click AI Assistant icon (bottom-right)
-   - Click settings gear
-   - Add OpenAI API key
-   - Select model (GPT-4 recommended)
+   - Open Settings → AI assistant
+   - Pick Claude, OpenAI, Azure OpenAI or Ollama
+   - Add an API key (not needed for Ollama) and choose a model
+   - Test the connection, then save
 
 4. **Explore**:
    - Visit http://localhost:5173
@@ -173,15 +183,25 @@ The **AI Assistant** floats in the bottom-right corner and is available on all p
 - `POST /api/export/bicep` - Generate Bicep code
 - `POST /api/project/generate` - Generate APIM project file structure
 - `POST /api/project/download` - Download APIM project as ZIP
+- `GET /api/jobs` - Activity log (`show`, `search`, `skip`, `take`)
+- `GET /api/jobs/running` - Background jobs running now
+- `GET /api/jobs/{id}` and `GET /api/jobs/{id}/result` - One job, and what its action answered
+- `POST /api/jobs/{id}/cancel` - Stop a job that can be stopped
+- `GET /api/jobs/export` - The log as CSV
+
+Send the header `X-Studio-Job: 1` with a slow action to run it in the background. It answers `202` with the job. Without the header the endpoint answers when it is done, as before.
 
 ## Local Storage
 
 The app uses browser local storage for:
-- **AI Configuration**: API key, model, base URL
 - **API Tester History**: Last 50 requests
 - **API Tester Collections**: Saved request collections
 
-Data never leaves your browser except for OpenAI API calls (if configured).
+Test results and load test reports are kept by the studio's server (the last 1,000 results and 50 load tests). Responses are stored encrypted.
+
+The activity log is kept by the studio's server too: the newest 20,000 entries, and the results of the newest 100 background jobs (encrypted).
+
+AI settings are kept by the studio's server, with keys encrypted. When you use the assistant, your request and any policy you give it are sent to the provider you chose.
 
 ## Next Steps
 

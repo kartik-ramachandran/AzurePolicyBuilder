@@ -1,21 +1,24 @@
 <template>
   <div class="template-library">
-    <div class="mb-6">
-      <h1 class="text-3xl font-bold text-gray-900 mb-2">Policy Template Library</h1>
-      <p class="text-gray-600">Browse and use common APIM policy templates</p>
+    <div class="page-hero">
+      <div>
+        <div class="page-kicker">Ready-made policies</div>
+        <h1 class="page-title">Policy Template Library</h1>
+        <p class="page-says">Browse and use common APIM policy templates</p>
+      </div>
     </div>
 
     <div class="mb-6">
-      <div class="flex space-x-4">
+      <div class="stage-tabs flex flex-wrap gap-2">
         <button
           v-for="category in categories"
           :key="category.value"
           @click="selectedCategory = category.value"
           :class="[
-            'px-4 py-2 rounded-lg font-medium transition-colors',
+            'chip-tab',
             selectedCategory === category.value
-              ? 'bg-primary-600 text-white'
-              : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+              ? 'chip-tab--on'
+              : ''
           ]"
         >
           {{ category.label }}
@@ -27,7 +30,7 @@
       <div
         v-for="template in filteredTemplates"
         :key="template.id"
-        class="card hover:shadow-md transition-shadow cursor-pointer"
+        class="card glow hover:shadow-md transition-shadow cursor-pointer"
         @click="viewTemplate(template)"
       >
         <div class="flex items-start justify-between mb-3">

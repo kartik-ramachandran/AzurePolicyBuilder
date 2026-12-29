@@ -19,14 +19,14 @@ public class AzureController : ControllerBase
     }
 
     [HttpPost("inventory")]
-    public async Task<ActionResult<ApimInventory>> GetInventory([FromBody] AzureApimRequest request)
+    public async Task<ActionResult<ApimInventory>> GetInventory([FromBody] AzureApimRequest request, CancellationToken ct)
     {
         var validationError = Validate(request);
         if (validationError != null) return BadRequest(new { error = validationError });
 
         try
         {
-            return Ok(await _azureService.GetInventoryAsync(request.SubscriptionId, request.ResourceGroup, request.ServiceName));
+            return Ok(await _azureService.GetInventoryAsync(request.SubscriptionId, request.ResourceGroup, request.ServiceName, ct));
         }
         catch (Exception ex)
         {
@@ -35,14 +35,14 @@ public class AzureController : ControllerBase
     }
 
     [HttpPost("import")]
-    public async Task<ActionResult<ApimProject>> Import([FromBody] AzureApimRequest request)
+    public async Task<ActionResult<ApimProject>> Import([FromBody] AzureApimRequest request, CancellationToken ct)
     {
         var validationError = Validate(request);
         if (validationError != null) return BadRequest(new { error = validationError });
 
         try
         {
-            return Ok(await _azureService.ImportAsync(request.SubscriptionId, request.ResourceGroup, request.ServiceName, request.ApiNames));
+            return Ok(await _azureService.ImportAsync(request.SubscriptionId, request.ResourceGroup, request.ServiceName, request.ApiNames, ct));
         }
         catch (Exception ex)
         {

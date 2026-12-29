@@ -1,15 +1,16 @@
 <template>
   <div class="api-docs">
-    <div class="mb-6">
-      <h1 class="text-3xl font-bold text-gray-900 mb-2">API Documentation</h1>
-      <p class="text-gray-600">Interactive API documentation viewer</p>
+    <div class="page-hero">
+      <div>
+        <div class="page-kicker">Read the contract</div>
+        <h1 class="page-title">API Documentation</h1>
+        <p class="page-says">Interactive API documentation viewer</p>
+      </div>
     </div>
 
     <div v-if="!spec" class="card">
       <div class="text-center py-12">
-        <svg class="w-20 h-20 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
+        <PorterMark class="porter-quiet mx-auto mb-4" />
         <h3 class="text-lg font-semibold mb-2">Load OpenAPI Specification</h3>
         <p class="text-gray-600 mb-4">Upload or load an OpenAPI spec to view documentation</p>
         
@@ -74,7 +75,7 @@
                 :href="`#${endpoint.method}-${endpoint.path.replace(/\//g, '-')}`"
                 class="block px-3 py-2 pl-6 rounded hover:bg-primary-50 text-sm"
               >
-                <span :class="['px-2 py-0.5 text-xs rounded uppercase font-semibold mr-2', getMethodClass(endpoint.method)]">
+                <span :class="['px-2 py-0.5 text-xs rounded uppercase verb font-semibold mr-2', getMethodClass(endpoint.method)]">
                   {{ endpoint.method }}
                 </span>
                 {{ endpoint.path }}
@@ -136,7 +137,7 @@
               class="card"
             >
               <div class="flex items-start gap-3 mb-3">
-                <span :class="['px-3 py-1 text-sm font-bold rounded uppercase', getMethodClass(endpoint.method)]">
+                <span :class="['px-3 py-1 text-sm font-bold rounded uppercase verb', getMethodClass(endpoint.method)]">
                   {{ endpoint.method }}
                 </span>
                 <div class="flex-1">
@@ -232,6 +233,7 @@
 </template>
 
 <script setup lang="ts">
+import PorterMark from '@/components/PorterMark.vue'
 import { ref, computed } from 'vue'
 
 interface OpenAPISpec {
@@ -293,9 +295,9 @@ function getEndpointsByTag(tag: string) {
 
 function getMethodClass(method: string): string {
   const classes = {
-    get: 'bg-blue-100 text-blue-700',
-    post: 'bg-green-100 text-green-700',
-    put: 'bg-orange-100 text-orange-700',
+    get: 'bg-emerald-100 text-emerald-700',
+    post: 'bg-info-100 text-info-700',
+    put: 'bg-amber-100 text-amber-700',
     delete: 'bg-red-100 text-red-700',
     patch: 'bg-purple-100 text-purple-700',
     options: 'bg-gray-100 text-gray-700'
