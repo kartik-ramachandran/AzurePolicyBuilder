@@ -12,6 +12,8 @@
     <PackageReference Include="Azure.ResourceManager.ApiManagement" Version="1.2.0" />
     <PackageReference Include="Azure.Identity" Version="1.13.1" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+    <!-- Microsoft.Data.Sqlite 8 brings an older SQLite engine with GHSA-2m69-gcr7-jv3q -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
     <PackageReference Include="DotLiquid" Version="2.2.692" />
