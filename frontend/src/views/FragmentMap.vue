@@ -216,7 +216,7 @@ const maxUses = computed(() => Math.max(1, ...usage.value.map(u => u.usedBy.leng
 const totalLinks = computed(() => usage.value.reduce((s, u) => s + u.usedBy.length, 0))
 const consumerCount = computed(() => new Set(usage.value.flatMap(u => u.usedBy)).size)
 const consumerKinds = computed<ConsumerKind[]>(() => {
-  const s = new Set(usage.value.flatMap(u => u.usedBy.map(c => parseConsumer(c).kind)).filter(k => k !== 'fragment'))
+  const s = new Set<ConsumerKind>(usage.value.flatMap(u => u.usedBy.map(c => parseConsumer(c).kind)).filter(k => k !== 'fragment'))
   return (['global', 'product', 'api', 'operation', 'other'] as ConsumerKind[]).filter(k => s.has(k))
 })
 const selectedUsage = computed(() => (selected.value ? usageByName.value.get(selected.value) ?? null : null))

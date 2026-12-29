@@ -288,8 +288,8 @@ select:disabled { cursor: not-allowed; opacity: .55; }
   select { display: block; min-height: 0; overflow: clip; overflow-clip-margin: content-box; white-space: nowrap; line-height: 1.5; }
   select::picker-icon { display: none; }
   ::picker(select) { box-sizing: border-box; min-width: anchor-size(width); max-width: min(92vw, 640px); max-height: 320px; margin: 6px 0; padding: 6px; border: 1px solid rgb(var(--n-200)); border-radius: 18px; background: rgb(var(--card)); box-shadow: 0 24px 50px -18px #04140c8c; color: rgb(var(--n-900)); opacity: 0; translate: 0 -6px; transition: opacity .16s, translate .16s var(--glide), display .16s allow-discrete, overlay .16s allow-discrete; }
-  ::picker(select):popover-open { opacity: 1; translate: 0 0; }
-  @starting-style { ::picker(select):popover-open { opacity: 0; translate: 0 -6px; } }
+  select:open::picker(select) { opacity: 1; translate: 0 0; }
+  @starting-style { select:open::picker(select) { opacity: 0; translate: 0 -6px; } }
   select option { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 8px 12px; border-radius: 12px; background: none; font-size: 14px; font-weight: 550; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
   select option:is(:hover, :focus-visible) { background: rgb(var(--g-100)); color: rgb(var(--n-900)); outline: none; }
   select option:checked { background: var(--lime); color: var(--on-lime); }
