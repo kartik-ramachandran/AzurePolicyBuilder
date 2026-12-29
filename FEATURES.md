@@ -163,7 +163,7 @@ A comprehensive Azure API Management development platform that combines policy m
 ### Frontend Stack
 ```
 Vue 3.4.x           - Progressive framework
-TypeScript 5.4.x    - Type safety
+TypeScript 5.9.x    - Type safety
 Vite 8.x            - Build tool with HMR
 Pinia               - State management
 Monaco Editor       - Code editor (VS Code engine)
